@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Life Audit — Account</title>
+  <link rel="icon" type="image/png" href="img/icon/life-m-icon.png" />
+  <link rel="apple-touch-icon" href="img/icon/life-m-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Toggle -->
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở menu điều hướng">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+      </svg>
+    </button>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
+      <div class="sidebar-punch-dots" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+
+      <!-- Brand Logo: LIFE | AUDIT -->
+      <a href="index.html" class="brand" aria-label="Life Audit">
+        <svg class="brand-mark" viewBox="0 0 96 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="4" y="31.5" width="88" height="4" rx="2" fill="url(#lifeUnderline)" />
+          <path d="M8 6.5V25.5H21.5" stroke="#1E7DF5" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+          <line x1="33" y1="6.5" x2="33" y2="25.5" stroke="#22B5B5" stroke-width="5.2" stroke-linecap="round" />
+          <path d="M46 25.5V6.5H60.5" stroke="#FF6B4A" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+          <line x1="46" y1="16" x2="57.5" y2="16" stroke="#FF6B4A" stroke-width="4.8" stroke-linecap="round" />
+          <path d="M87.5 6.5H73V25.5H87.5" stroke="url(#lifeOrange)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+          <line x1="73" y1="16" x2="84.5" y2="16" stroke="url(#lifeOrange)" stroke-width="4.8" stroke-linecap="round" />
+          <defs>
+            <linearGradient id="lifeUnderline" x1="4" y1="33.5" x2="92" y2="33.5" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#1E7DF5" />
+              <stop offset="0.45" stop-color="#22B5B5" />
+              <stop offset="1" stop-color="#FF6D4D" />
+            </linearGradient>
+            <linearGradient id="lifeOrange" x1="72" y1="6" x2="89" y2="26" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#FF6348" />
+              <stop offset="1" stop-color="#FF9447" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-text">AUDIT</span>
+      </a>
+
+      <!-- Navigation List -->
+      <nav class="sidebar-nav">
+        <a class="nav-item" href="index.html" data-nav="home">
+          <span class="nav-badge badge-home">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M4 11.2L12 4.8L20 11.2" stroke="#D78932" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M6.5 10.5V19C6.5 19.6 7 20 7.6 20H16.4C17 20 17.5 19.6 17.5 19V10.5" fill="#FFF8EA" stroke="#C88B44" stroke-width="1.6" />
+              <rect x="10.2" y="13.8" width="3.6" height="6.2" rx="1" fill="#E39A4A" />
+              <circle cx="12" cy="9.8" r="1.3" fill="#F2B85E" />
+            </svg>
+          </span>
+          <span class="nav-label">Trang chủ</span>
+        </a>
+
+        <a class="nav-item" href="countdown.html" data-nav="countdown">
+          <span class="nav-badge badge-countdown">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M7.5 4.8H16.5" stroke="#B6556B" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M7.5 19.2H16.5" stroke="#B6556B" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M8.5 5.2V8.2C8.5 9.8 10 11 12 12C14 11 15.5 9.8 15.5 8.2V5.2" fill="#FFF3F5" stroke="#C46278" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M8.5 18.8V15.8C8.5 14.2 10 13 12 12C14 13 15.5 14.2 15.5 15.8V18.8" fill="#FFF3F5" stroke="#C46278" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M10.4 17.6H13.6L12 15.4L10.4 17.6Z" fill="#D97389" />
+            </svg>
+          </span>
+          <span class="nav-label">Countdown</span>
+        </a>
+
+        <a class="nav-item" href="tracking.html" data-nav="tracking">
+          <span class="nav-badge badge-tracking">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="4.5" width="16" height="15" rx="2.8" fill="#EAF6FF" stroke="#4D8DC2" stroke-width="1.5" />
+              <rect x="7.2" y="12.5" width="2.5" height="4.2" rx="0.8" fill="#5D9FD6" />
+              <rect x="10.8" y="9.8" width="2.5" height="6.9" rx="0.8" fill="#4D8DC2" />
+              <rect x="14.4" y="7.5" width="2.5" height="9.2" rx="0.8" fill="#3B7BB3" />
+            </svg>
+          </span>
+          <span class="nav-label">Tracking</span>
+        </a>
+
+        <a class="nav-item" href="planner.html" data-nav="planner">
+          <span class="nav-badge badge-planner">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <rect x="4.5" y="5.5" width="15" height="14" rx="2.5" fill="#F7F0FF" stroke="#8C66BE" stroke-width="1.5" />
+              <line x1="8.5" y1="3.8" x2="8.5" y2="7.2" stroke="#7E57B3" stroke-width="1.8" stroke-linecap="round" />
+              <line x1="15.5" y1="3.8" x2="15.5" y2="7.2" stroke="#7E57B3" stroke-width="1.8" stroke-linecap="round" />
+              <line x1="5" y1="10" x2="19" y2="10" stroke="#A783D6" stroke-width="1.4" />
+              <rect x="7.6" y="12.5" width="3" height="2.6" rx="0.7" fill="#8C66BE" />
+              <rect x="12.2" y="12.5" width="4.2" height="2.6" rx="0.7" fill="#C4A6E8" />
+            </svg>
+          </span>
+          <span class="nav-label">Planner</span>
+        </a>
+
+        <a class="nav-item" href="checklist.html" data-nav="checklist">
+          <span class="nav-badge badge-checklist">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <rect x="5" y="4.5" width="14" height="15.5" rx="2.5" fill="#FFF7EE" stroke="#CC8339" stroke-width="1.5" />
+              <path d="M8 9.2L9.4 10.6L11.6 8.2" stroke="#D9832E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              <line x1="13.4" y1="9.5" x2="16.4" y2="9.5" stroke="#D98F44" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M8 14.2L9.4 15.6L11.6 13.2" stroke="#D9832E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              <line x1="13.4" y1="14.5" x2="16.4" y2="14.5" stroke="#D98F44" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Checklist</span>
+        </a>
+
+        <button class="nav-item" data-nav="challenge" type="button">
+          <span class="nav-badge badge-challenge">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M7.5 5.5H16.5V10.2C16.5 12.8 14.5 14.8 12 14.8C9.5 14.8 7.5 12.8 7.5 10.2V5.5Z" fill="#F0FCFC" stroke="#3C9A9F" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M7.5 7.2H5.5C5.5 9.6 6.4 11 7.8 11.2" stroke="#3C9A9F" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M16.5 7.2H18.5C18.5 9.6 17.6 11 16.2 11.2" stroke="#3C9A9F" stroke-width="1.5" stroke-linecap="round" />
+              <line x1="12" y1="14.8" x2="12" y2="18.2" stroke="#3C9A9F" stroke-width="1.6" stroke-linecap="round" />
+              <line x1="9" y1="18.5" x2="15" y2="18.5" stroke="#3C9A9F" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Challenge</span>
+        </button>
+
+        <a class="nav-item active" href="account.html" data-nav="account" aria-current="page">
+          <span class="nav-badge badge-account">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="9" r="3.4" fill="#F3FCF4" stroke="#4D965C" stroke-width="1.6" />
+              <path d="M6.2 18.6C6.7 15.6 9 14 12 14C15 14 17.3 15.6 17.8 18.6" fill="#F3FCF4" stroke="#4D965C" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Account</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Settings Header Card (Same layout as index.html) -->
+      <header class="settings-header-card">
+        <div class="washi-tape washi-beige" aria-hidden="true"></div>
+
+        <div class="settings-title-row">
+          <div class="settings-icon-illustration" aria-hidden="true">
+            <svg width="42" height="36" viewBox="0 0 42 36" fill="none">
+              <g transform="translate(2, 4)">
+                <path d="M11 2.2L12.6 4.7L15.4 4.1L15.9 7L18.4 8.3L17.4 11L19 13.4L16.7 15.1L16.9 18L14 18.2L12.5 20.6L10 19.3L7.4 20.4L6.1 17.9L3.2 17.5L3.6 14.6L1.5 12.7L3.3 10.5L2.5 7.7L5.2 6.6L6 3.8L8.8 4.6L11 2.2Z" fill="#89B4D8" />
+                <circle cx="10.2" cy="11.4" r="3.6" fill="#F7F4EA" />
+              </g>
+              <rect x="13" y="8" width="24" height="21" rx="4.5" fill="#FBF8F1" stroke="#D9D1C1" stroke-width="1.5" />
+              <line x1="17" y1="14" x2="33" y2="14" stroke="#D4CBBA" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="22" cy="14" r="2.3" fill="#77A7CF" />
+              <line x1="17" y1="19" x2="33" y2="19" stroke="#D4CBBA" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="29" cy="19" r="2.3" fill="#E39E72" />
+              <line x1="17" y1="24" x2="33" y2="24" stroke="#D4CBBA" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="24" cy="24" r="2.3" fill="#C49ED8" />
+            </svg>
+          </div>
+          <h1 class="settings-title">Account.</h1>
+        </div>
+
+        <!-- Tabs Bar: Hồ sơ, Mục tiêu, Nhắc nhở, Tài khoản -->
+        <div class="tabs-bar" id="accountTabsBar" role="tablist" aria-label="Danh mục tài khoản">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="profile" type="button">Hồ sơ</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="goal" type="button">Mục tiêu</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="reminders" type="button">Nhắc nhở</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="account" type="button">Tài khoản</button>
+        </div>
+      </header>
+
+      <!-- Account Cards Grid (Same 2-column stationery layout as index.html) -->
+      <section class="cards-grid" aria-label="Thông tin tài khoản và cài đặt">
+        <!-- Card 1: Hồ sơ (Pink stationery card with pink dotted washi tape) -->
+        <article class="card card-profile" id="section-profile" data-section="profile">
+          <div class="washi-tape washi-pink-dots" aria-hidden="true"></div>
+
+          <div class="card-header">
+            <div class="card-icon card-icon-pink" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8.2" r="3.6" />
+                <path d="M5.5 19.5C5.8 15.9 8.4 13.8 12 13.8C15.6 13.8 18.2 15.9 18.5 19.5" />
+              </svg>
+            </div>
+            <h2 class="card-title">Hồ sơ.</h2>
+          </div>
+
+          <div class="profile-body">
+            <div class="avatar-column">
+              <div class="avatar-ring" id="avatarDisplay" title="Bấm để đổi ảnh đại diện">
+                <!-- Populated by account.js -->
+              </div>
+
+              <button class="btn-white btn-change-photo" id="changeAvatarBtn" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span>Đổi ảnh</span>
+              </button>
+            </div>
+
+            <div class="name-column">
+              <label for="displayNameInput" class="field-label">Tên hiển thị</label>
+              <div class="input-wrapper">
+                <input
+                  type="text"
+                  id="displayNameInput"
+                  class="text-input"
+                  value="Mỹ Đào Thị"
+                  maxlength="40"
+                  autocomplete="name"
+                />
+                <span class="saved-indicator" id="nameSavedBadge" aria-live="polite">Đã lưu</span>
+              </div>
+
+              <label for="profileBioInput" class="field-label" style="margin-top: 14px;">Châm ngôn sống</label>
+              <div class="input-wrapper">
+                <input
+                  type="text"
+                  id="profileBioInput"
+                  class="text-input"
+                  value="Mỗi ngày tiến bộ thêm 1% ✨"
+                  maxlength="80"
+                />
+                <span class="saved-indicator" id="bioSavedBadge" aria-live="polite">Đã lưu</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2: Mục tiêu (3 Targets: Cá nhân, Work, Family) -->
+        <article class="card card-goal" id="section-goal" data-section="goal">
+          <div class="card-header">
+            <div class="card-icon card-icon-peach" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 20V5" />
+                <path d="M5 6h11.5a1 1 0 0 1 .8 1.6L15 10.5l2.3 2.9a1 1 0 0 1-.8 1.6H5" />
+              </svg>
+            </div>
+            <h2 class="card-title">Mục tiêu.</h2>
+          </div>
+
+          <div class="targets-stack" id="targetsStack">
+            <!-- Target 1: Cá nhân -->
+            <div class="target-level-box">
+              <div class="target-level-info">
+                <div class="target-badge target-badge-personal" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#E06D3B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="8.5" />
+                    <circle cx="12" cy="12" r="4.5" />
+                    <circle cx="12" cy="12" r="1.5" fill="#E06D3B" />
+                  </svg>
+                </div>
+                <div class="target-text">
+                  <span class="target-caption">Cá nhân</span>
+                  <strong class="target-value" id="targetPersonalValue">TOEIC 785 &amp; Đọc 24 cuốn sách</strong>
+                </div>
+              </div>
+              <button class="btn-white btn-edit" type="button" data-edit-target="personal">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                  <path d="m15 5 4 4" />
+                </svg>
+                <span>Sửa</span>
+              </button>
+            </div>
+
+            <!-- Target 2: Work -->
+            <div class="target-level-box">
+              <div class="target-level-info">
+                <div class="target-badge target-badge-work" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4B79B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2.5" y="7" width="19" height="13" rx="2.5" />
+                    <path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2" />
+                    <path d="M2.5 12.5h19" />
+                  </svg>
+                </div>
+                <div class="target-text">
+                  <span class="target-caption">Work</span>
+                  <strong class="target-value" id="targetWorkValue">Hoàn thành KPI &amp; nâng cấp kỹ năng chuyên môn</strong>
+                </div>
+              </div>
+              <button class="btn-white btn-edit" type="button" data-edit-target="work">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                  <path d="m15 5 4 4" />
+                </svg>
+                <span>Sửa</span>
+              </button>
+            </div>
+
+            <!-- Target 3: Family -->
+            <div class="target-level-box">
+              <div class="target-level-info">
+                <div class="target-badge target-badge-family" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C85B7B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                  </svg>
+                </div>
+                <div class="target-text">
+                  <span class="target-caption">Family</span>
+                  <strong class="target-value" id="targetFamilyValue">Du lịch cùng gia đình 2 chuyến/năm</strong>
+                </div>
+              </div>
+              <button class="btn-white btn-edit" type="button" data-edit-target="family">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                  <path d="m15 5 4 4" />
+                </svg>
+                <span>Sửa</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3: Nhắc nhở (Title + Ngày reminder + Label: Quarterly, Semi-annual, Annual + CRUD) -->
+        <article class="card card-voice checklist-card" id="section-reminders" data-section="reminders">
+          <div class="card-header checklist-card-header">
+            <div class="checklist-title-wrap">
+              <div class="card-icon card-icon-sage" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+              </div>
+              <h2 class="card-title">Nhắc nhở.</h2>
+            </div>
+
+            <button class="btn-white btn-add-reminder" id="addReminderBtn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Thêm</span>
+            </button>
+          </div>
+
+          <div class="reminder-filter-bar" id="reminderFilterBar" role="tablist" aria-label="Lọc chu kỳ nhắc nhở">
+            <button type="button" class="todo-filter-btn active" data-rfilter="all">Tất cả</button>
+            <button type="button" class="todo-filter-btn" data-rfilter="quarterly">Quarterly</button>
+            <button type="button" class="todo-filter-btn" data-rfilter="semi-annual">Semi-annual</button>
+            <button type="button" class="todo-filter-btn" data-rfilter="annual">Annual</button>
+          </div>
+
+          <div class="reminders-list" id="remindersList">
+            <!-- Populated dynamically by account.js -->
+          </div>
+        </article>
+
+        <!-- Card 4: Tài khoản (Email, Đăng xuất, Xóa tài khoản) -->
+        <article class="card card-privacy checklist-card" id="section-account" data-section="account">
+          <div class="card-header">
+            <div class="card-icon card-icon-sky" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <h2 class="card-title">Tài khoản.</h2>
+          </div>
+
+          <!-- Email Field -->
+          <div class="account-section-block">
+            <label for="accountEmailInput" class="field-label field-label-sky">Email đăng nhập</label>
+            <div class="email-input-row">
+              <input
+                type="email"
+                id="accountEmailInput"
+                class="text-input account-email-input"
+                value="mydaothi@lifeaudit.app"
+                placeholder="email@example.com"
+                autocomplete="email"
+              />
+              <button type="button" class="btn-white btn-save-email" id="saveEmailBtn">Lưu</button>
+            </div>
+          </div>
+
+          <!-- Account Actions: Đăng xuất & Xóa tài khoản -->
+          <div class="account-actions-stack">
+            <div class="account-action-box">
+              <div class="account-action-info">
+                <strong>Đăng xuất</strong>
+                <span>Kết thúc phiên đăng nhập trên thiết bị này</span>
+              </div>
+              <button type="button" class="btn-white btn-logout" id="logoutBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span>Đăng xuất</span>
+              </button>
+            </div>
+
+            <div class="account-action-box account-danger-box">
+              <div class="account-action-info">
+                <strong>Xóa tài khoản</strong>
+                <span>Xóa vĩnh viễn dữ liệu tài khoản và cài đặt cục bộ</span>
+              </div>
+              <button type="button" class="btn-danger-solid" id="deleteAccountBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                </svg>
+                <span>Xóa tài khoản</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal 1: Đổi ảnh đại diện -->
+  <div class="modal-backdrop" id="avatarModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="avatarModalTitle">
+      <div class="modal-header">
+        <h3 id="avatarModalTitle">Chọn ảnh đại diện</h3>
+        <button type="button" class="modal-close" data-close-modal="avatarModal" aria-label="Đóng">×</button>
+      </div>
+      <div class="preset-avatars" id="presetAvatars"></div>
+      <div class="modal-divider"><span>hoặc tải ảnh từ thiết bị</span></div>
+      <div class="modal-actions">
+        <label class="btn-upload">
+          <input type="file" id="avatarFileInput" accept="image/*" hidden />
+          Tải ảnh lên
+        </label>
+        <button type="button" class="btn-primary-brown" data-close-modal="avatarModal">Xong</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Sửa mục tiêu (Cá nhân / Work / Family) -->
+  <div class="modal-backdrop" id="targetEditModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="targetEditModalTitle">
+      <div class="modal-header">
+        <h3 id="targetEditModalTitle">Cập nhật mục tiêu</h3>
+        <button type="button" class="modal-close" data-close-modal="targetEditModal" aria-label="Đóng">×</button>
+      </div>
+
+      <label for="targetEditInput" class="field-label" id="targetEditFieldLabel">Mục tiêu</label>
+      <input
+        type="text"
+        id="targetEditInput"
+        class="text-input modal-input"
+        placeholder="Nhập mục tiêu của bạn..."
+        maxlength="90"
+      />
+
+      <div class="modal-actions">
+        <button type="button" class="btn-white" data-close-modal="targetEditModal">Hủy</button>
+        <button type="button" class="btn-primary-brown" id="saveTargetEditBtn">Lưu mục tiêu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Thêm / Sửa Nhắc nhở -->
+  <div class="modal-backdrop" id="reminderModal" hidden>
+    <div class="modal-card planner-modal-card" role="dialog" aria-modal="true" aria-labelledby="reminderModalTitle">
+      <div class="modal-header">
+        <h3 id="reminderModalTitle">Thêm nhắc nhở mới</h3>
+        <button type="button" class="modal-close" data-close-modal="reminderModal" aria-label="Đóng">×</button>
+      </div>
+
+      <form id="reminderForm" autocomplete="off">
+        <div class="form-group">
+          <label for="reminderTitleInput" class="field-label">Tiêu đề nhắc nhở *</label>
+          <input
+            type="text"
+            id="reminderTitleInput"
+            class="text-input modal-input"
+            placeholder="Ví dụ: Khám sức khỏe tổng quát, Đánh giá tài chính..."
+            maxlength="80"
+            required
+          />
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="reminderDateInput" class="field-label">Ngày nhắc nhở *</label>
+            <input type="date" id="reminderDateInput" class="text-input modal-input" required />
+          </div>
+
+          <div class="form-group">
+            <label for="reminderLabelSelect" class="field-label">Chu kỳ (Label)</label>
+            <select id="reminderLabelSelect" class="text-input modal-input">
+              <option value="quarterly">Quarterly</option>
+              <option value="semi-annual">Semi-annual</option>
+              <option value="annual">Annual</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions reminder-modal-actions">
+          <button type="button" class="btn-white btn-mark-read" id="toggleReminderReadBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span id="toggleReminderReadText">Đã đọc</span>
+          </button>
+          <div class="detail-actions-right">
+            <button type="button" class="btn-white" data-close-modal="reminderModal">Hủy</button>
+            <button type="submit" class="btn-primary-brown" id="saveReminderBtn">Lưu nhắc nhở</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Xác nhận Đăng xuất / Xóa tài khoản -->
+  <div class="modal-backdrop" id="confirmAccountModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmAccountTitle">
+      <div class="modal-header">
+        <h3 id="confirmAccountTitle">Xác nhận</h3>
+        <button type="button" class="modal-close" data-close-modal="confirmAccountModal" aria-label="Đóng">×</button>
+      </div>
+      <p class="confirm-modal-desc" id="confirmAccountDesc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-white" data-close-modal="confirmAccountModal">Hủy</button>
+        <button type="button" class="btn-primary-brown" id="confirmAccountActionBtn">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="account.js"></script>
+</body>
+</html>
