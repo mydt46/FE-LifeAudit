@@ -1,12 +1,12 @@
 /* =========================================================
-   Life Audit — Countdown & Daily Tracker Component (2027)
+   Life Audit — Countdown & Daily Tracker Component
    ========================================================= */
 
 import {
-  COUNTDOWN_TARGET_YEAR,
   STORAGE_KEYS,
   SVG_ICONS,
   TIMING_MS,
+  YEAR_BOUNDS,
 } from "../config/constants.js";
 import * as api from "../services/api.js";
 import {
@@ -15,8 +15,10 @@ import {
   formatDateKey,
   formatShortWeekdayDate,
   getDaysInMonth,
+  getPeriodKey,
   getTodayParts,
   pad2,
+  parseBoundedYearMonth,
   qs,
   qsa,
   readStorageJson,
@@ -30,21 +32,17 @@ import {
 // ---------------------------------------------------------
 // Pure Domain Calculations
 // ---------------------------------------------------------
-const MONTHS = Array.from({ length: 12 }, (_, idx) => {
-  const num = idx + 1;
-  return {
-    index: idx,
-    num,
-    code: `M${pad2(num)}`,
-    label: `Tháng ${pad2(num)}`,
-    days: getDaysInMonth(COUNTDOWN_TARGET_YEAR, num),
-  };
-});
-
-const TOTAL_YEAR_DAYS = MONTHS.reduce((sum, m) => sum + m.days, 0);
-
-function dateKey2027(monthNum, dayNum) {
-  return formatDateKey(COUNTDOWN_TARGET_YEAR, monthNum, dayNum);
+function buildMonthsForYear(year) {
+  return Array.from({ length: 12 }, (_, idx) => {
+    const num = idx + 1;
+    return {
+      index: idx,
+      num,
+      code: `M${pad2(num)}`,
+      label: `Tháng ${pad2(num)}`,
+      days: getDaysInMonth(year, num),
+    };
+  });
 }
 
 function loadCountdownState() {
@@ -58,22 +56,22 @@ function loadCountdownState() {
   return { checked: {}, notes: {} };
 }
 
-function countCheckedInMonth(checkedMap, monthObj) {
+function countCheckedInMonth(checkedMap, year, monthObj) {
   let count = 0;
   for (let d = 1; d <= monthObj.days; d++) {
-    if (checkedMap[dateKey2027(monthObj.num, d)]) count++;
+    if (checkedMap[formatDateKey(year, monthObj.num, d)]) count++;
   }
   return count;
 }
 
-function countCheckedInYear(checkedMap) {
-  return MONTHS.reduce((sum, m) => sum + countCheckedInMonth(checkedMap, m), 0);
+function countCheckedInYear(checkedMap, year, months) {
+  return months.reduce((sum, m) => sum + countCheckedInMonth(checkedMap, year, m), 0);
 }
 
-function getDayStatus(data, monthNum, dayNum) {
-  const key = dateKey2027(monthNum, dayNum);
+function getDayStatus(data, year, monthNum, dayNum) {
+  const key = formatDateKey(year, monthNum, dayNum);
   const today = getTodayParts();
-  const cellMidnight = new Date(COUNTDOWN_TARGET_YEAR, monthNum - 1, dayNum).getTime();
+  const cellMidnight = new Date(year, monthNum - 1, dayNum).getTime();
   return {
     key,
     isChecked: Boolean(data.checked[key]),
@@ -83,43 +81,31 @@ function getDayStatus(data, monthNum, dayNum) {
   };
 }
 
-function computeCountdownMeta(periodCode) {
+function computeCountdownMeta(year, monthNum) {
   const now = new Date();
-  let startDate;
-  let endDate;
+  const isYearView = monthNum == null;
+  const periodCode = isYearView ? String(year) : `M${pad2(monthNum)}`;
 
-  if (periodCode === String(COUNTDOWN_TARGET_YEAR)) {
-    startDate = new Date(COUNTDOWN_TARGET_YEAR, 0, 1, 0, 0, 0);
-    endDate = new Date(COUNTDOWN_TARGET_YEAR, 11, 31, 23, 59, 59);
-  } else {
-    const mNum = parseInt(periodCode.slice(1), 10);
-    const days = getDaysInMonth(COUNTDOWN_TARGET_YEAR, mNum);
-    startDate = new Date(COUNTDOWN_TARGET_YEAR, mNum - 1, 1, 0, 0, 0);
-    endDate = new Date(COUNTDOWN_TARGET_YEAR, mNum - 1, days, 23, 59, 59);
-  }
+  const startDate = isYearView
+    ? new Date(year, 0, 1, 0, 0, 0)
+    : new Date(year, monthNum - 1, 1, 0, 0, 0);
+  const endDate = isYearView
+    ? new Date(year, 11, 31, 23, 59, 59)
+    : new Date(year, monthNum - 1, getDaysInMonth(year, monthNum), 23, 59, 59);
 
   if (now < startDate) {
-    const label =
-      periodCode === String(COUNTDOWN_TARGET_YEAR)
-        ? `Bắt đầu năm ${COUNTDOWN_TARGET_YEAR} sau`
-        : `Bắt đầu ${periodCode} sau`;
+    const label = isYearView ? `Bắt đầu năm ${year} sau` : `Bắt đầu ${periodCode} sau`;
     return { phase: "upcoming", label, ...splitDurationMs(startDate.getTime() - now.getTime()) };
   }
 
   if (now <= endDate) {
-    const label =
-      periodCode === String(COUNTDOWN_TARGET_YEAR)
-        ? `Còn lại trong năm ${COUNTDOWN_TARGET_YEAR}`
-        : `Còn lại trong ${periodCode}`;
+    const label = isYearView ? `Còn lại trong năm ${year}` : `Còn lại trong ${periodCode}`;
     return { phase: "active", label, ...splitDurationMs(endDate.getTime() - now.getTime()) };
   }
 
   return {
     phase: "ended",
-    label:
-      periodCode === String(COUNTDOWN_TARGET_YEAR)
-        ? `Năm ${COUNTDOWN_TARGET_YEAR} đã hoàn tất`
-        : `${periodCode}/${COUNTDOWN_TARGET_YEAR} đã kết thúc`,
+    label: isYearView ? `Năm ${year} đã hoàn tất` : `${periodCode}/${year} đã kết thúc`,
     days: 0,
     hours: 0,
     minutes: 0,
@@ -154,33 +140,44 @@ function buildClockStripHtml() {
 // Main Countdown Controller
 // ---------------------------------------------------------
 export function initCountdownPage() {
-  const gridEl = byId("trackingCardsGrid");
-  const tabBtns = qsa("#trackingTabsBar .tab-btn");
+  const todayInfo = getTodayParts();
   const urlParams = new URLSearchParams(window.location.search);
+  const initialPeriod = parseBoundedYearMonth(urlParams, todayInfo.year, todayInfo.month);
+  const monthParam = parseInt(urlParams.get("month"), 10);
+  const hasExplicitMonthParam = !Number.isNaN(monthParam) && monthParam >= 1 && monthParam <= 12;
 
-  let activePeriod = String(COUNTDOWN_TARGET_YEAR);
+  const dom = {
+    activeYearDisplay: byId("activeYearDisplay"),
+    prevYearBtn: byId("prevYearBtn"),
+    nextYearBtn: byId("nextYearBtn"),
+    monthTabBtns: qsa("#monthTabsBar .tab-btn"),
+    gridEl: byId("trackingCardsGrid"),
+  };
+
+  let activeYear = initialPeriod.year;
+  let activeMonth = hasExplicitMonthParam ? initialPeriod.month : null; // 1..12 or null (All)
   let selectedNoteDay = 1;
   let data = loadCountdownState();
   let currentUserId = null;
-  let trackingIdByMonth = {};
+  let trackingIdByPeriod = {};
   let checkinIdByDateKey = {};
+  let yearLoadSeq = 0;
 
-  function saveState() {
-    writeStorageJson(STORAGE_KEYS.COUNTDOWN, data);
-  }
+  const saveState = () => writeStorageJson(STORAGE_KEYS.COUNTDOWN, data);
 
   // --- Supabase Sync ---
-  async function ensureTrackingIdForMonth(monthNum) {
-    if (trackingIdByMonth[monthNum] != null) return trackingIdByMonth[monthNum];
+  async function ensureTrackingIdForMonth(year, monthNum) {
+    const pKey = getPeriodKey(year, monthNum);
+    if (trackingIdByPeriod[pKey] != null) return trackingIdByPeriod[pKey];
     if (currentUserId == null) return null;
-    const trackingId = await api.createTracking(currentUserId, COUNTDOWN_TARGET_YEAR, monthNum);
-    if (trackingId != null) trackingIdByMonth[monthNum] = trackingId;
+    const trackingId = await api.createTracking(currentUserId, year, monthNum);
+    if (trackingId != null) trackingIdByPeriod[pKey] = trackingId;
     return trackingId;
   }
 
-  async function syncCheckinDay(monthNum, dayNum) {
+  async function syncCheckinDay(year, monthNum, dayNum) {
     if (currentUserId == null) return;
-    const key = dateKey2027(monthNum, dayNum);
+    const key = formatDateKey(year, monthNum, dayNum);
     const isCheckin = Boolean(data.checked[key]);
     const quickNote = (data.notes[key] || "").trim();
     const existingId = checkinIdByDateKey[key];
@@ -197,11 +194,11 @@ export function initCountdownPage() {
           });
         }
       } else if (isCheckin || quickNote) {
-        const trackingId = await ensureTrackingIdForMonth(monthNum);
+        const trackingId = await ensureTrackingIdForMonth(year, monthNum);
         if (trackingId == null) return;
         const newId = await api.createCheckinTracking({
           tracking_id: trackingId,
-          checkin_date_time: toLocalIsoTimestamp(COUNTDOWN_TARGET_YEAR, monthNum, dayNum, 7, 30),
+          checkin_date_time: toLocalIsoTimestamp(year, monthNum, dayNum, 7, 30),
           is_checkin: isCheckin,
           quick_note: quickNote || null,
         });
@@ -212,47 +209,82 @@ export function initCountdownPage() {
     }
   }
 
-  async function hydrateFromSupabase() {
-    try {
-      currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
-      const trackings = await api.fetchTrackings(currentUserId, COUNTDOWN_TARGET_YEAR);
+  function clearCachedYearEntries(year) {
+    const prefix = `${year}-`;
+    Object.keys(data.checked).forEach((k) => {
+      if (k.startsWith(prefix)) delete data.checked[k];
+    });
+    Object.keys(data.notes).forEach((k) => {
+      if (k.startsWith(prefix)) delete data.notes[k];
+    });
+    Object.keys(checkinIdByDateKey).forEach((k) => {
+      if (k.startsWith(prefix)) delete checkinIdByDateKey[k];
+    });
+  }
 
-      const nextTrackingMap = {};
+  async function loadYearFromSupabase(year) {
+    const seq = ++yearLoadSeq;
+    try {
+      if (currentUserId == null) {
+        currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
+        if (seq !== yearLoadSeq) return;
+      }
+
+      const trackings = await api.fetchTrackings(currentUserId, year);
+      if (seq !== yearLoadSeq) return;
+
       trackings.forEach((row) => {
-        if (row.month >= 1 && row.month <= 12) nextTrackingMap[row.month] = row.tracking_id;
+        if (row.month >= 1 && row.month <= 12) {
+          trackingIdByPeriod[getPeriodKey(year, row.month)] = row.tracking_id;
+        }
       });
-      trackingIdByMonth = nextTrackingMap;
 
       const checkins = await api.fetchCheckinTrackings(trackings.map((r) => r.tracking_id));
-      const nextChecked = {};
-      const nextNotes = {};
-      const nextCheckinIds = {};
+      if (seq !== yearLoadSeq) return;
 
+      clearCachedYearEntries(year);
+      const yearPrefix = `${year}-`;
       checkins.forEach((row) => {
         const dateKey = toLocalDateKeyFromTimestamp(row.checkin_date_time);
-        if (!dateKey || !dateKey.startsWith(`${COUNTDOWN_TARGET_YEAR}-`)) return;
+        if (!dateKey || !dateKey.startsWith(yearPrefix)) return;
 
-        nextCheckinIds[dateKey] = row.checkin_id;
-        if (row.is_checkin) nextChecked[dateKey] = true;
-        else delete nextChecked[dateKey];
+        checkinIdByDateKey[dateKey] = row.checkin_id;
+        if (row.is_checkin) data.checked[dateKey] = true;
+        else delete data.checked[dateKey];
 
         const noteText = typeof row.quick_note === "string" ? row.quick_note.trim() : "";
-        if (noteText) nextNotes[dateKey] = noteText;
-        else delete nextNotes[dateKey];
+        if (noteText) data.notes[dateKey] = noteText;
+        else delete data.notes[dateKey];
       });
 
-      checkinIdByDateKey = nextCheckinIds;
-      data = { checked: nextChecked, notes: nextNotes };
       saveState();
       render();
     } catch (_) {
+      if (seq !== yearLoadSeq) return;
       showToast("Không thể tải dữ liệu từ Supabase, đang hiển thị dữ liệu cục bộ");
     }
   }
 
   // --- Render Builders ---
+  function syncHeaderControls() {
+    if (dom.activeYearDisplay) dom.activeYearDisplay.textContent = String(activeYear);
+    dom.monthTabBtns.forEach((btn) => {
+      const isAllTab = btn.dataset.month === "all";
+      const isCurrent = isAllTab
+        ? activeMonth == null
+        : activeMonth != null && parseInt(btn.dataset.month, 10) === activeMonth;
+      btn.classList.toggle("active", isCurrent);
+      btn.setAttribute("aria-selected", String(isCurrent));
+    });
+  }
+
   function buildDayButtonHtml(monthNum, dayNum, showNumber) {
-    const { key, isChecked, isToday, isPassed, hasNote } = getDayStatus(data, monthNum, dayNum);
+    const { key, isChecked, isToday, isPassed, hasNote } = getDayStatus(
+      data,
+      activeYear,
+      monthNum,
+      dayNum
+    );
     const classes = ["day-box"];
     if (isChecked) classes.push("checked");
     else if (isPassed) classes.push("passed");
@@ -261,7 +293,7 @@ export function initCountdownPage() {
 
     const notePreview = hasNote ? ` — Ghi chú: ${data.notes[key].trim()}` : "";
     const statusText = isChecked ? "Đã hoàn thành" : isToday ? "Hôm nay" : isPassed ? "Đã qua" : "Còn lại";
-    const title = `${formatShortWeekdayDate(COUNTDOWN_TARGET_YEAR, monthNum, dayNum)} (${statusText})${notePreview}`;
+    const title = `${formatShortWeekdayDate(activeYear, monthNum, dayNum)} (${statusText})${notePreview}`;
 
     return `<button type="button" class="${classes.join(" ")}" data-date-key="${key}"
       data-month="${monthNum}" data-day="${dayNum}" title="${escapeHtml(title)}"
@@ -269,7 +301,7 @@ export function initCountdownPage() {
   }
 
   function buildMonthlyCardHtml(m) {
-    const checkedM = countCheckedInMonth(data.checked, m);
+    const checkedM = countCheckedInMonth(data.checked, activeYear, m);
     const remM = m.days - checkedM;
     const pctM = Math.round((checkedM / m.days) * 100);
     let monthBoxes = "";
@@ -280,7 +312,7 @@ export function initCountdownPage() {
         <div class="countdown-card-header">
           <div class="countdown-title-group">
             <div class="countdown-icon-tile" aria-hidden="true">${SVG_ICONS.CALENDAR}</div>
-            <button type="button" class="countdown-card-title-btn" data-open-period="${m.code}" title="Mở chi tiết ${m.label}">
+            <button type="button" class="countdown-card-title-btn" data-open-month="${m.num}" title="Mở chi tiết ${m.label}">
               ${m.code} · ${m.label}
             </button>
           </div>
@@ -294,45 +326,46 @@ export function initCountdownPage() {
         </div>
         <div class="day-boxes day-boxes-mini">${monthBoxes}</div>
         <div class="countdown-caption">
-          <span class="countdown-caption-dates">01/${pad2(m.num)} → ${pad2(m.days)}/${pad2(m.num)}/${COUNTDOWN_TARGET_YEAR} · Đã đánh dấu ${checkedM} ngày (${pctM}%)</span>
+          <span class="countdown-caption-dates">01/${pad2(m.num)} → ${pad2(m.days)}/${pad2(m.num)}/${activeYear} · Đã đánh dấu ${checkedM} ngày (${pctM}%)</span>
         </div>
       </article>
     `;
   }
 
-  function renderYearView() {
-    const checkedYear = countCheckedInYear(data.checked);
-    const remainingYear = TOTAL_YEAR_DAYS - checkedYear;
-    const pctYear = Math.round((checkedYear / TOTAL_YEAR_DAYS) * 100);
+  function renderYearView(months) {
+    const totalYearDays = months.reduce((sum, m) => sum + m.days, 0);
+    const checkedYear = countCheckedInYear(data.checked, activeYear, months);
+    const remainingYear = totalYearDays - checkedYear;
+    const pctYear = Math.round((checkedYear / totalYearDays) * 100);
 
     let allBoxesHtml = "";
-    MONTHS.forEach((m) => {
+    months.forEach((m) => {
       for (let d = 1; d <= m.days; d++) allBoxesHtml += buildDayButtonHtml(m.num, d, false);
     });
 
-    const monthlyRemainingLine = MONTHS.map(
-      (m) => `${m.code}: còn ${m.days - countCheckedInMonth(data.checked, m)}d`
-    ).join(", ");
+    const monthlyRemainingLine = months
+      .map((m) => `${m.code}: còn ${m.days - countCheckedInMonth(data.checked, activeYear, m)}d`)
+      .join(", ");
 
-    gridEl.innerHTML = `
+    dom.gridEl.innerHTML = `
       <article class="countdown-card">
         <div class="countdown-card-header">
           <div class="countdown-title-group">
             <div class="countdown-icon-tile" aria-hidden="true">${SVG_ICONS.HOURGLASS}</div>
-            <h2 class="countdown-card-title">Countdown năm ${COUNTDOWN_TARGET_YEAR}</h2>
+            <h2 class="countdown-card-title">Countdown năm ${activeYear}</h2>
           </div>
           <div class="countdown-meta-group">
             <span class="countdown-pill" id="livePeriodPill">Đang tính...</span>
-            <span class="countdown-pill countdown-pill-warm">Còn ${remainingYear}/${TOTAL_YEAR_DAYS} ngày</span>
-            <button type="button" class="countdown-action-btn" data-tick-next="${COUNTDOWN_TARGET_YEAR}">+1 ngày</button>
-            <button type="button" class="countdown-action-btn" data-reset-period="${COUNTDOWN_TARGET_YEAR}">Đặt lại</button>
+            <span class="countdown-pill countdown-pill-warm">Còn ${remainingYear}/${totalYearDays} ngày</span>
+            <button type="button" class="countdown-action-btn" data-tick-next="year">+1 ngày</button>
+            <button type="button" class="countdown-action-btn" data-reset-period="year">Đặt lại</button>
           </div>
         </div>
         ${buildClockStripHtml()}
         <div class="countdown-progress-track" aria-hidden="true">
           <div class="countdown-progress-fill" style="width: ${pctYear}%"></div>
         </div>
-        <div class="day-boxes day-boxes-year" aria-label="365 ngày năm ${COUNTDOWN_TARGET_YEAR}">${allBoxesHtml}</div>
+        <div class="day-boxes day-boxes-year" aria-label="${totalYearDays} ngày năm ${activeYear}">${allBoxesHtml}</div>
         <div class="countdown-caption">
           <span class="countdown-caption-dates">${monthlyRemainingLine}</span>
           <span class="countdown-legend">
@@ -341,7 +374,7 @@ export function initCountdownPage() {
           </span>
         </div>
       </article>
-      <div class="tracking-months-grid">${MONTHS.map(buildMonthlyCardHtml).join("")}</div>
+      <div class="tracking-months-grid">${months.map(buildMonthlyCardHtml).join("")}</div>
     `;
   }
 
@@ -352,21 +385,21 @@ export function initCountdownPage() {
 
     daySelect?.addEventListener("change", () => {
       selectedNoteDay = parseInt(daySelect.value, 10) || 1;
-      dayInput.value = data.notes[dateKey2027(monthObj.num, selectedNoteDay)] || "";
+      dayInput.value = data.notes[formatDateKey(activeYear, monthObj.num, selectedNoteDay)] || "";
     });
 
     const saveCurrentNote = () => {
-      const key = dateKey2027(monthObj.num, selectedNoteDay);
+      const key = formatDateKey(activeYear, monthObj.num, selectedNoteDay);
       const val = dayInput.value.trim();
       if (val) {
         data.notes[key] = val;
-        showToast(`Đã lưu ghi chú cho ${pad2(selectedNoteDay)}/${pad2(monthObj.num)}/${COUNTDOWN_TARGET_YEAR}`);
+        showToast(`Đã lưu ghi chú cho ${pad2(selectedNoteDay)}/${pad2(monthObj.num)}/${activeYear}`);
       } else {
         delete data.notes[key];
         showToast(`Đã xóa ghi chú ngày ${pad2(selectedNoteDay)}/${pad2(monthObj.num)}`);
       }
       saveState();
-      syncCheckinDay(monthObj.num, selectedNoteDay);
+      syncCheckinDay(activeYear, monthObj.num, selectedNoteDay);
       render();
     };
 
@@ -377,7 +410,7 @@ export function initCountdownPage() {
   }
 
   function renderMonthView(monthObj) {
-    const checkedM = countCheckedInMonth(data.checked, monthObj);
+    const checkedM = countCheckedInMonth(data.checked, activeYear, monthObj);
     const remM = monthObj.days - checkedM;
     const pctM = Math.round((checkedM / monthObj.days) * 100);
     if (selectedNoteDay > monthObj.days) selectedNoteDay = 1;
@@ -393,18 +426,18 @@ export function initCountdownPage() {
 
     const dayOptionsHtml = Array.from({ length: monthObj.days }, (_, i) => {
       const d = i + 1;
-      const hasNote = Boolean(data.notes[dateKey2027(monthObj.num, d)]?.trim());
-      return `<option value="${d}" ${d === selectedNoteDay ? "selected" : ""}>${formatShortWeekdayDate(COUNTDOWN_TARGET_YEAR, monthObj.num, d)}${hasNote ? " •" : ""}</option>`;
+      const hasNote = Boolean(data.notes[formatDateKey(activeYear, monthObj.num, d)]?.trim());
+      return `<option value="${d}" ${d === selectedNoteDay ? "selected" : ""}>${formatShortWeekdayDate(activeYear, monthObj.num, d)}${hasNote ? " •" : ""}</option>`;
     }).join("");
 
-    const currentNoteText = data.notes[dateKey2027(monthObj.num, selectedNoteDay)] || "";
+    const currentNoteText = data.notes[formatDateKey(activeYear, monthObj.num, selectedNoteDay)] || "";
 
-    gridEl.innerHTML = `
+    dom.gridEl.innerHTML = `
       <article class="countdown-card">
         <div class="countdown-card-header">
           <div class="countdown-title-group">
             <div class="countdown-icon-tile" aria-hidden="true">${SVG_ICONS.HOURGLASS}</div>
-            <h2 class="countdown-card-title">${monthObj.code} · Countdown ${monthObj.label} (${COUNTDOWN_TARGET_YEAR})</h2>
+            <h2 class="countdown-card-title">${monthObj.code} · Countdown ${monthObj.label} (${activeYear})</h2>
           </div>
           <div class="countdown-meta-group">
             <span class="countdown-pill" id="livePeriodPill">Đang tính...</span>
@@ -417,7 +450,7 @@ export function initCountdownPage() {
         <div class="countdown-progress-track" aria-hidden="true">
           <div class="countdown-progress-fill" style="width: ${pctM}%"></div>
         </div>
-        <div class="day-boxes" aria-label="Các ngày trong ${monthObj.label} năm ${COUNTDOWN_TARGET_YEAR}">${boxesHtml}</div>
+        <div class="day-boxes" aria-label="Các ngày trong ${monthObj.label} năm ${activeYear}">${boxesHtml}</div>
         <div class="countdown-caption">
           <span class="countdown-caption-dates">Các mốc ngày: ${milestoneDates.join(", ")} · Đã hoàn thành ${checkedM}/${monthObj.days} ngày (${pctM}%)</span>
           <span class="countdown-legend">
@@ -434,7 +467,7 @@ export function initCountdownPage() {
             <h2 class="countdown-card-title">Ghi chú nhanh theo ngày</h2>
           </div>
           <div class="countdown-meta-group">
-            <button type="button" class="countdown-action-btn" data-open-period="${COUNTDOWN_TARGET_YEAR}">← Xem toàn năm ${COUNTDOWN_TARGET_YEAR}</button>
+            <button type="button" class="countdown-action-btn" data-open-year="true">← Xem toàn năm ${activeYear}</button>
           </div>
         </div>
         <div class="note-card-row">
@@ -453,7 +486,7 @@ export function initCountdownPage() {
   }
 
   function updateLiveClocks() {
-    const meta = computeCountdownMeta(activePeriod);
+    const meta = computeCountdownMeta(activeYear, activeMonth);
     const pillEl = byId("livePeriodPill");
     const daysEl = qs('[data-clock="days"]');
     const hoursEl = qs('[data-clock="hours"]');
@@ -477,59 +510,60 @@ export function initCountdownPage() {
   }
 
   function render() {
-    if (activePeriod === String(COUNTDOWN_TARGET_YEAR)) {
-      renderYearView();
+    syncHeaderControls();
+    const months = buildMonthsForYear(activeYear);
+    if (activeMonth == null) {
+      renderYearView(months);
     } else {
-      renderMonthView(MONTHS.find((m) => m.code === activePeriod) || MONTHS[0]);
+      renderMonthView(months[activeMonth - 1] || months[0]);
     }
     updateLiveClocks();
   }
 
   // --- Actions & Events ---
-  function setActivePeriod(periodCode) {
-    activePeriod = periodCode;
+  function switchPeriod(nextYear, nextMonth) {
+    const yearChanged = nextYear !== activeYear;
+    activeYear = nextYear;
+    activeMonth = nextMonth;
     selectedNoteDay = 1;
-    tabBtns.forEach((btn) => {
-      const isCurrent = btn.dataset.period === periodCode;
-      btn.classList.toggle("active", isCurrent);
-      btn.setAttribute("aria-selected", String(isCurrent));
-    });
     render();
+    if (yearChanged) {
+      loadYearFromSupabase(activeYear);
+    }
   }
 
   function tickNextDayInPeriod(periodCode) {
+    const months = buildMonthsForYear(activeYear);
     const targetMonths =
-      periodCode === String(COUNTDOWN_TARGET_YEAR)
-        ? MONTHS
-        : MONTHS.filter((m) => m.code === periodCode);
+      periodCode === "year" ? months : months.filter((m) => m.code === periodCode);
 
     for (const m of targetMonths) {
       for (let d = 1; d <= m.days; d++) {
-        const key = dateKey2027(m.num, d);
+        const key = formatDateKey(activeYear, m.num, d);
         if (!data.checked[key]) {
           data.checked[key] = true;
           selectedNoteDay = d;
           saveState();
-          syncCheckinDay(m.num, d);
+          syncCheckinDay(activeYear, m.num, d);
           render();
-          showToast(`Đã đánh dấu ngày ${pad2(d)}/${pad2(m.num)}/${COUNTDOWN_TARGET_YEAR}`);
+          showToast(`Đã đánh dấu ngày ${pad2(d)}/${pad2(m.num)}/${activeYear}`);
           return;
         }
       }
     }
-    showToast(`Tất cả các ngày trong ${periodCode} đã hoàn thành!`);
+    const label = periodCode === "year" ? String(activeYear) : periodCode;
+    showToast(`Tất cả các ngày trong ${label} đã hoàn thành!`);
   }
 
   function resetPeriod(periodCode) {
+    const months = buildMonthsForYear(activeYear);
     const targetMonths =
-      periodCode === String(COUNTDOWN_TARGET_YEAR)
-        ? MONTHS
-        : MONTHS.filter((m) => m.code === periodCode);
+      periodCode === "year" ? months : months.filter((m) => m.code === periodCode);
 
     const clearedDays = [];
     for (const m of targetMonths) {
       for (let d = 1; d <= m.days; d++) {
-        const key = dateKey2027(m.num, d);
+        const key = formatDateKey(activeYear, m.num, d);
         if (data.checked[key]) {
           delete data.checked[key];
           clearedDays.push({ monthNum: m.num, dayNum: d });
@@ -538,49 +572,79 @@ export function initCountdownPage() {
     }
 
     saveState();
-    clearedDays.forEach(({ monthNum, dayNum }) => syncCheckinDay(monthNum, dayNum));
+    clearedDays.forEach(({ monthNum, dayNum }) => syncCheckinDay(activeYear, monthNum, dayNum));
     render();
+    const label = periodCode === "year" ? String(activeYear) : periodCode;
     showToast(
       clearedDays.length > 0
-        ? `Đã đặt lại ${clearedDays.length} ngày của ${periodCode}`
-        : `${periodCode} chưa có ngày nào được đánh dấu`
+        ? `Đã đặt lại ${clearedDays.length} ngày của ${label}`
+        : `${label} chưa có ngày nào được đánh dấu`
     );
   }
 
-  gridEl?.addEventListener("click", (e) => {
-    const dayBtn = e.target.closest(".day-box");
-    if (dayBtn) {
-      const { dateKey: key } = dayBtn.dataset;
-      const monthNum = parseInt(dayBtn.dataset.month, 10);
-      const dayNum = parseInt(dayBtn.dataset.day, 10);
+  function bindEvents() {
+    dom.monthTabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.month === "all") {
+          switchPeriod(activeYear, null);
+          return;
+        }
+        const targetMonth = parseInt(btn.dataset.month, 10) || 1;
+        switchPeriod(activeYear, targetMonth);
+      });
+    });
 
-      if (data.checked[key]) delete data.checked[key];
-      else data.checked[key] = true;
+    dom.prevYearBtn?.addEventListener("click", () => {
+      const nextYear = Math.max(YEAR_BOUNDS.MIN, activeYear - 1);
+      switchPeriod(nextYear, activeMonth == null ? null : 12);
+    });
 
-      selectedNoteDay = dayNum;
-      saveState();
-      syncCheckinDay(monthNum, dayNum);
-      render();
-      const status = data.checked[key] ? "Đã hoàn thành" : "Bỏ đánh dấu";
-      showToast(`${status}: ${pad2(dayNum)}/${pad2(monthNum)}/${COUNTDOWN_TARGET_YEAR}`);
-      return;
-    }
+    dom.nextYearBtn?.addEventListener("click", () => {
+      const nextYear = Math.min(YEAR_BOUNDS.MAX, activeYear + 1);
+      switchPeriod(nextYear, activeMonth == null ? null : 1);
+    });
 
-    const openBtn = e.target.closest("[data-open-period]");
-    if (openBtn) return setActivePeriod(openBtn.dataset.openPeriod);
+    dom.activeYearDisplay?.addEventListener("click", () => {
+      switchPeriod(activeYear, null);
+    });
 
-    const tickBtn = e.target.closest("[data-tick-next]");
-    if (tickBtn) return tickNextDayInPeriod(tickBtn.dataset.tickNext);
+    dom.gridEl?.addEventListener("click", (e) => {
+      const dayBtn = e.target.closest(".day-box");
+      if (dayBtn) {
+        const { dateKey: key } = dayBtn.dataset;
+        const monthNum = parseInt(dayBtn.dataset.month, 10);
+        const dayNum = parseInt(dayBtn.dataset.day, 10);
 
-    const resetBtn = e.target.closest("[data-reset-period]");
-    if (resetBtn) resetPeriod(resetBtn.dataset.resetPeriod);
-  });
+        if (data.checked[key]) delete data.checked[key];
+        else data.checked[key] = true;
 
-  tabBtns.forEach((btn) => {
-    btn.addEventListener("click", () => setActivePeriod(btn.dataset.period));
-  });
+        selectedNoteDay = dayNum;
+        saveState();
+        syncCheckinDay(activeYear, monthNum, dayNum);
+        render();
+        const status = data.checked[key] ? "Đã hoàn thành" : "Bỏ đánh dấu";
+        showToast(`${status}: ${pad2(dayNum)}/${pad2(monthNum)}/${activeYear}`);
+        return;
+      }
 
+      const openMonthBtn = e.target.closest("[data-open-month]");
+      if (openMonthBtn) {
+        return switchPeriod(activeYear, parseInt(openMonthBtn.dataset.openMonth, 10) || 1);
+      }
+
+      const openYearBtn = e.target.closest("[data-open-year]");
+      if (openYearBtn) return switchPeriod(activeYear, null);
+
+      const tickBtn = e.target.closest("[data-tick-next]");
+      if (tickBtn) return tickNextDayInPeriod(tickBtn.dataset.tickNext);
+
+      const resetBtn = e.target.closest("[data-reset-period]");
+      if (resetBtn) resetPeriod(resetBtn.dataset.resetPeriod);
+    });
+  }
+
+  bindEvents();
   render();
-  hydrateFromSupabase();
+  loadYearFromSupabase(activeYear);
   setInterval(updateLiveClocks, TIMING_MS.LIVE_CLOCK_INTERVAL);
 }

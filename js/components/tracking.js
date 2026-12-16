@@ -181,6 +181,7 @@ export function initTrackingPage() {
   let pendingDeleteTimer = null;
   let currentUserId = null;
   let trackingIdByPeriod = {};
+  let periodLoadSeq = 0;
   let state = loadTrackingState(todayInfo);
 
   const saveState = () => writeStorageJson(STORAGE_KEYS.TRACKING, state);
@@ -232,53 +233,57 @@ export function initTrackingPage() {
         title: task.name,
         task_data: buildTaskDataJson(task, year, month),
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 
-  async function hydrateFromSupabase() {
+  function mapTaskRowsForPeriod(taskRows, year, month) {
+    const daysCount = getDaysInMonth(year, month);
+    return taskRows.map((row) => {
+      const parsed = parseTaskData(row.task_data);
+      const checks = {};
+      parsed.checkin_days.forEach((d) => {
+        if (d >= 1 && d <= daysCount) checks[formatDateKey(year, month, d)] = true;
+      });
+      return {
+        id: String(row.task_id),
+        taskId: row.task_id,
+        trackingId: row.tracking_id,
+        name: row.title || "",
+        color: parsed.hex,
+        checks,
+      };
+    });
+  }
+
+  async function loadPeriodFromSupabase(year, month) {
+    const seq = ++periodLoadSeq;
+    const pKey = getPeriodKey(year, month);
+
     try {
-      currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
-      const trackings = await api.fetchTrackings(currentUserId);
-      const nextTrackingIdByPeriod = {};
-      const periodInfoByTrackingId = {};
+      if (currentUserId == null) {
+        currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
+        if (seq !== periodLoadSeq) return;
+      }
 
-      trackings.forEach((row) => {
-        const pKey = getPeriodKey(row.year, row.month);
-        nextTrackingIdByPeriod[pKey] = row.tracking_id;
-        periodInfoByTrackingId[row.tracking_id] = { year: row.year, month: row.month, key: pKey };
-      });
-      trackingIdByPeriod = nextTrackingIdByPeriod;
+      const trackings = await api.fetchTrackings(currentUserId, year, month);
+      if (seq !== periodLoadSeq) return;
 
-      const taskRows = await api.fetchTaskTrackings(trackings.map((r) => r.tracking_id));
-      const nextTasksByPeriod = {};
-      Object.keys(trackingIdByPeriod).forEach((pKey) => {
-        nextTasksByPeriod[pKey] = [];
-      });
+      const trackingIds = trackings.map((row) => row.tracking_id);
+      if (trackingIds.length > 0) {
+        trackingIdByPeriod[pKey] = trackingIds[0];
+      } else {
+        delete trackingIdByPeriod[pKey];
+      }
 
-      taskRows.forEach((row) => {
-        const info = periodInfoByTrackingId[row.tracking_id];
-        if (!info) return;
-        const daysCount = getDaysInMonth(info.year, info.month);
-        const parsed = parseTaskData(row.task_data);
-        const checks = {};
-        parsed.checkin_days.forEach((d) => {
-          if (d >= 1 && d <= daysCount) checks[formatDateKey(info.year, info.month, d)] = true;
-        });
-        if (!nextTasksByPeriod[info.key]) nextTasksByPeriod[info.key] = [];
-        nextTasksByPeriod[info.key].push({
-          id: String(row.task_id),
-          taskId: row.task_id,
-          trackingId: row.tracking_id,
-          name: row.title || "",
-          color: parsed.hex,
-          checks,
-        });
-      });
+      const taskRows =
+        trackingIds.length > 0 ? await api.fetchTaskTrackings(trackingIds) : [];
+      if (seq !== periodLoadSeq) return;
 
-      state = { tasksByPeriod: nextTasksByPeriod };
+      state.tasksByPeriod[pKey] = mapTaskRowsForPeriod(taskRows, year, month);
       saveState();
       renderAll();
     } catch (_) {
+      if (seq !== periodLoadSeq) return;
       showToast("Không thể tải dữ liệu từ Supabase, đang hiển thị dữ liệu cục bộ");
     }
   }
@@ -330,13 +335,13 @@ export function initTrackingPage() {
     const passedPct = Math.round((passedCount / daysCount) * 100);
 
     dom.monthDaysCard.innerHTML = `
-      <div class="countdown-card-header">
+      <div class="washi-tape washi-beige" aria-hidden="true"></div>
+      <div class="tracking-card-header">
         <div class="countdown-title-group">
           <div class="countdown-icon-tile" aria-hidden="true">${SVG_ICONS.CALENDAR}</div>
-          <h2 class="countdown-card-title">${monthCode} · Các ngày trong tháng ${pad2(activeMonth)} (${activeYear})</h2>
+          <h2 class="countdown-card-title">Tháng ${pad2(activeMonth)} (${activeYear})</h2>
         </div>
         <div class="countdown-meta-group">
-          <span class="countdown-pill">Đã trôi qua ${passedCount}/${daysCount} ngày (${passedPct}%)</span>
           <span class="countdown-pill countdown-pill-warm">Còn ${remainingCount} ngày</span>
         </div>
       </div>
@@ -494,7 +499,7 @@ export function initTrackingPage() {
 
     clearPendingDelete();
     if (task.taskId != null && currentUserId != null) {
-      api.deleteTaskTracking(task.taskId).catch(() => {});
+      api.deleteTaskTracking(task.taskId).catch(() => { });
     }
     setActiveTasks(getActiveTasks().filter((t) => t.id !== taskId));
     saveState();
@@ -502,25 +507,28 @@ export function initTrackingPage() {
     showToast(`Đã xóa task "${task.name}"`);
   }
 
+  function switchPeriod(nextYear, nextMonth) {
+    activeYear = nextYear;
+    activeMonth = nextMonth;
+    clearPendingDelete();
+    renderAll();
+    loadPeriodFromSupabase(activeYear, activeMonth);
+  }
+
   function bindEvents() {
     dom.monthTabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeMonth = parseInt(btn.dataset.month, 10) || 1;
-        clearPendingDelete();
-        renderAll();
+        const targetMonth = parseInt(btn.dataset.month, 10) || 1;
+        switchPeriod(activeYear, targetMonth);
       });
     });
 
     dom.prevYearBtn?.addEventListener("click", () => {
-      activeYear = Math.max(YEAR_BOUNDS.MIN, activeYear - 1);
-      clearPendingDelete();
-      renderAll();
+      switchPeriod(Math.max(YEAR_BOUNDS.MIN, activeYear - 1), 12);
     });
 
     dom.nextYearBtn?.addEventListener("click", () => {
-      activeYear = Math.min(YEAR_BOUNDS.MAX, activeYear + 1);
-      clearPendingDelete();
-      renderAll();
+      switchPeriod(Math.min(YEAR_BOUNDS.MAX, activeYear + 1), 1);
     });
 
     dom.addTaskForm?.addEventListener("submit", (e) => {
@@ -599,5 +607,5 @@ export function initTrackingPage() {
   bindEvents();
   syncAddColorPicker();
   renderAll();
-  hydrateFromSupabase();
+  loadPeriodFromSupabase(activeYear, activeMonth);
 }

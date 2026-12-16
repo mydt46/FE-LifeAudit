@@ -149,6 +149,7 @@ export function initChecklistPage() {
   let notesSaveTimer = null;
   let currentUserId = null;
   let monthlyIdByPeriod = {};
+  let periodLoadSeq = 0;
   let state = loadChecklistState(activeYear, activeMonth);
 
   const saveState = () => writeStorageJson(STORAGE_KEYS.CHECKLIST, state);
@@ -246,75 +247,81 @@ export function initChecklistPage() {
     }
   }
 
-  async function hydrateFromSupabase() {
+  function mapMonthBucketFromRows(todoRows, noteRows) {
+    const bucket = createEmptyMonthData();
+
+    todoRows.forEach((row) => {
+      if (row.is_top3) {
+        let idx =
+          row.rank_top3 != null && row.rank_top3 >= 1 && row.rank_top3 <= 3
+            ? row.rank_top3 - 1
+            : bucket.priorities.findIndex((p) => !p.text);
+        if (idx < 0 || idx > 2) idx = 0;
+        bucket.priorities[idx] = {
+          todoId: row.todo_id,
+          text: row.title || "",
+          done: Boolean(row.is_done),
+        };
+      } else if (row.is_goal) {
+        bucket.goals.push({
+          id: String(row.todo_id),
+          todoId: row.todo_id,
+          text: row.title || "",
+          done: Boolean(row.is_done),
+        });
+      } else {
+        bucket.todos.push({
+          id: String(row.todo_id),
+          todoId: row.todo_id,
+          text: row.title || "",
+          done: Boolean(row.is_done),
+        });
+      }
+    });
+
+    noteRows.forEach((row) => {
+      bucket.noteId = row.note_id;
+      bucket.notes = row.content || "";
+    });
+
+    return bucket;
+  }
+
+  async function loadPeriodFromSupabase(year, month) {
+    const seq = ++periodLoadSeq;
+    const mKey = getPeriodKey(year, month);
+
     try {
-      currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
-      const monthlies = await api.fetchMonthlies(currentUserId, MONTHLY_TYPES.CHECKLIST);
+      if (currentUserId == null) {
+        currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
+        if (seq !== periodLoadSeq) return;
+      }
 
-      const nextMonthlyMap = {};
-      const periodKeyById = {};
-      monthlies.forEach((row) => {
-        const mKey = getPeriodKey(row.year, row.month);
-        nextMonthlyMap[mKey] = row.monthly_id;
-        periodKeyById[row.monthly_id] = mKey;
-      });
-      monthlyIdByPeriod = nextMonthlyMap;
-
-      const { todoRows, noteRows } = await api.fetchChecklistContents(
-        monthlies.map((r) => r.monthly_id)
+      const monthlyRow = await api.fetchMonthlyByPeriod(
+        currentUserId,
+        MONTHLY_TYPES.CHECKLIST,
+        year,
+        month
       );
+      if (seq !== periodLoadSeq) return;
 
-      const nextMonths = {};
-      const ensureBucket = (mKey) => {
-        if (!nextMonths[mKey]) nextMonths[mKey] = createEmptyMonthData();
-        return nextMonths[mKey];
-      };
-      Object.keys(monthlyIdByPeriod).forEach(ensureBucket);
+      if (monthlyRow && monthlyRow.monthly_id != null) {
+        monthlyIdByPeriod[mKey] = monthlyRow.monthly_id;
+      } else {
+        delete monthlyIdByPeriod[mKey];
+      }
 
-      todoRows.forEach((row) => {
-        const mKey = periodKeyById[row.monthly_id];
-        if (!mKey) return;
-        const bucket = ensureBucket(mKey);
-        if (row.is_top3) {
-          let idx =
-            row.rank_top3 != null && row.rank_top3 >= 1 && row.rank_top3 <= 3
-              ? row.rank_top3 - 1
-              : bucket.priorities.findIndex((p) => !p.text);
-          if (idx < 0 || idx > 2) idx = 0;
-          bucket.priorities[idx] = {
-            todoId: row.todo_id,
-            text: row.title || "",
-            done: Boolean(row.is_done),
-          };
-        } else if (row.is_goal) {
-          bucket.goals.push({
-            id: String(row.todo_id),
-            todoId: row.todo_id,
-            text: row.title || "",
-            done: Boolean(row.is_done),
-          });
-        } else {
-          bucket.todos.push({
-            id: String(row.todo_id),
-            todoId: row.todo_id,
-            text: row.title || "",
-            done: Boolean(row.is_done),
-          });
-        }
-      });
+      const { todoRows, noteRows } =
+        monthlyRow && monthlyRow.monthly_id != null
+          ? await api.fetchChecklistContents(monthlyRow.monthly_id)
+          : { todoRows: [], noteRows: [] };
+      if (seq !== periodLoadSeq) return;
 
-      noteRows.forEach((row) => {
-        const mKey = periodKeyById[row.monthly_id];
-        if (!mKey) return;
-        const bucket = ensureBucket(mKey);
-        bucket.noteId = row.note_id;
-        bucket.notes = row.content || "";
-      });
-
-      state = { months: nextMonths };
+      state.months[mKey] = mapMonthBucketFromRows(todoRows, noteRows);
       saveState();
       renderAll();
     } catch (_) {
+      if (seq !== periodLoadSeq) return;
       showToast("Không thể tải dữ liệu từ Supabase, đang hiển thị dữ liệu cục bộ", TIMING_MS.TOAST_SHORT);
     }
   }
@@ -525,22 +532,27 @@ export function initChecklistPage() {
     });
   }
 
+  function switchPeriod(nextYear, nextMonth) {
+    activeYear = nextYear;
+    activeMonth = nextMonth;
+    renderAll();
+    loadPeriodFromSupabase(activeYear, activeMonth);
+  }
+
   function bindEvents() {
     dom.monthTabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeMonth = parseInt(btn.dataset.month, 10) || 1;
-        renderAll();
+        const targetMonth = parseInt(btn.dataset.month, 10) || 1;
+        switchPeriod(activeYear, targetMonth);
       });
     });
 
     dom.prevYearBtn?.addEventListener("click", () => {
-      activeYear = Math.max(YEAR_BOUNDS.MIN, activeYear - 1);
-      renderAll();
+      switchPeriod(Math.max(YEAR_BOUNDS.MIN, activeYear - 1), 12);
     });
 
     dom.nextYearBtn?.addEventListener("click", () => {
-      activeYear = Math.min(YEAR_BOUNDS.MAX, activeYear + 1);
-      renderAll();
+      switchPeriod(Math.min(YEAR_BOUNDS.MAX, activeYear + 1), 1);
     });
 
     dom.prioritiesListEl?.addEventListener("click", (e) => {
@@ -635,5 +647,5 @@ export function initChecklistPage() {
 
   bindEvents();
   renderAll();
-  hydrateFromSupabase();
+  loadPeriodFromSupabase(activeYear, activeMonth);
 }

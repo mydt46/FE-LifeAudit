@@ -504,6 +504,23 @@ export async function fetchMonthlies(userId, monthlyType) {
   return Array.isArray(data) ? data : [];
 }
 
+export async function fetchMonthlyByPeriod(userId, monthlyType, year, month) {
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.MONTHLIES)
+      .select("monthly_id, user_id, monthly_type, month, year, created_at")
+      .eq("user_id", userId)
+      .eq("monthly_type", monthlyType)
+      .eq("year", year)
+      .eq("month", month)
+      .limit(1)
+      .maybeSingle(),
+    "fetchMonthlyByPeriod"
+  );
+  return data || null;
+}
+
 export async function createMonthly(userId, monthlyType, year, month) {
   const db = getSupabaseDb();
   const data = await runQuery(
@@ -517,14 +534,14 @@ export async function createMonthly(userId, monthlyType, year, month) {
   return data ? data.monthly_id : null;
 }
 
-export async function fetchPlannerSchedules(monthlyIds) {
-  if (!Array.isArray(monthlyIds) || monthlyIds.length === 0) return [];
+export async function fetchPlannerSchedules(monthlyId) {
+  if (monthlyId == null) return [];
   const db = getSupabaseDb();
   const data = await runQuery(
     db
       .from(DB_TABLES.SCHEDULES)
       .select("schedule_id, daily_id, monthly_id, start_time, end_time, plan, sub_plan, is_done, schedule_date, label, created_at")
-      .in("monthly_id", monthlyIds)
+      .eq("monthly_id", monthlyId)
       .is("daily_id", null)
       .order("schedule_date", { ascending: true })
       .order("start_time", { ascending: true, nullsFirst: false })
@@ -534,8 +551,8 @@ export async function fetchPlannerSchedules(monthlyIds) {
   return Array.isArray(data) ? data : [];
 }
 
-export async function fetchChecklistContents(monthlyIds) {
-  if (!Array.isArray(monthlyIds) || monthlyIds.length === 0) {
+export async function fetchChecklistContents(monthlyId) {
+  if (monthlyId == null) {
     return { todoRows: [], noteRows: [] };
   }
   const db = getSupabaseDb();
@@ -544,7 +561,7 @@ export async function fetchChecklistContents(monthlyIds) {
       db
         .from(DB_TABLES.TODOS)
         .select("todo_id, daily_id, monthly_id, title, is_done, is_top3, rank_top3, is_goal, created_at")
-        .in("monthly_id", monthlyIds)
+        .eq("monthly_id", monthlyId)
         .is("daily_id", null)
         .order("todo_id", { ascending: true }),
       "fetchChecklistTodos"
@@ -553,7 +570,7 @@ export async function fetchChecklistContents(monthlyIds) {
       db
         .from(DB_TABLES.NOTES)
         .select("note_id, daily_id, monthly_id, tag, title, content, created_at")
-        .in("monthly_id", monthlyIds)
+        .eq("monthly_id", monthlyId)
         .is("daily_id", null)
         .order("note_id", { ascending: true }),
       "fetchChecklistNotes"
@@ -569,7 +586,7 @@ export async function fetchChecklistContents(monthlyIds) {
 // ---------------------------------------------------------
 // Trackings (Countdown & Monthly Habit Tracking) APIs
 // ---------------------------------------------------------
-export async function fetchTrackings(userId, year = null) {
+export async function fetchTrackings(userId, year = null, month = null) {
   const db = getSupabaseDb();
   let query = db
     .from(DB_TABLES.TRACKINGS)
@@ -580,6 +597,10 @@ export async function fetchTrackings(userId, year = null) {
     query = query.eq("year", year);
   } else {
     query = query.order("year", { ascending: true });
+  }
+
+  if (month != null) {
+    query = query.eq("month", month);
   }
 
   const data = await runQuery(

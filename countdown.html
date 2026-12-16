@@ -176,47 +176,55 @@
       <header class="settings-header-card">
         <div class="washi-tape washi-beige" aria-hidden="true"></div>
 
-        <div class="settings-title-row">
-          <div class="settings-icon-illustration" aria-hidden="true">
-            <svg width="42" height="36" viewBox="0 0 42 36" fill="none">
-              <!-- Soft teal calendar/tracker tile -->
-              <rect x="4" y="6" width="28" height="24" rx="6" fill="#E1F2EF" stroke="#8EC5BE" stroke-width="1.6" />
-              <path d="M4 12C4 8.68629 6.68629 6 10 6H26C29.3137 6 32 8.68629 32 12V13.5H4V12Z" fill="#9ED2CA" />
-              <line x1="12" y1="3.5" x2="12" y2="8.5" stroke="#539890" stroke-width="2" stroke-linecap="round" />
-              <line x1="24" y1="3.5" x2="24" y2="8.5" stroke="#539890" stroke-width="2" stroke-linecap="round" />
-              <!-- Mini grid dots inside -->
-              <rect x="9" y="17" width="4.2" height="4.2" rx="1.2" fill="#2A877F" />
-              <rect x="15.8" y="17" width="4.2" height="4.2" rx="1.2" fill="#2A877F" />
-              <rect x="22.6" y="17" width="4.2" height="4.2" rx="1.2" fill="#FFFFFF" stroke="#8EC5BE"
-                stroke-width="1.1" />
-              <rect x="9" y="23" width="4.2" height="4.2" rx="1.2" fill="#FFFFFF" stroke="#8EC5BE" stroke-width="1.1" />
-              <rect x="15.8" y="23" width="4.2" height="4.2" rx="1.2" fill="#FFFFFF" stroke="#8EC5BE"
-                stroke-width="1.1" />
-              <!-- Small warm clock badge on bottom right -->
-              <circle cx="32.5" cy="25.5" r="6.8" fill="#FFF8EE" stroke="#E5A776" stroke-width="1.6" />
-              <path d="M32.5 22.3V25.7L34.8 27" stroke="#C76A2E" stroke-width="1.7" stroke-linecap="round"
-                stroke-linejoin="round" />
-            </svg>
+        <div class="settings-title-row tracking-header-row">
+          <div class="tracking-title-left">
+            <div class="settings-icon-illustration" aria-hidden="true">
+              <svg width="42" height="36" viewBox="0 0 42 36" fill="none">
+                <!-- Soft teal calendar/tracker tile -->
+                <rect x="4" y="6" width="28" height="24" rx="6" fill="#E1F2EF" stroke="#8EC5BE" stroke-width="1.6" />
+                <path d="M4 12C4 8.68629 6.68629 6 10 6H26C29.3137 6 32 8.68629 32 12V13.5H4V12Z" fill="#9ED2CA" />
+                <line x1="12" y1="3.5" x2="12" y2="8.5" stroke="#539890" stroke-width="2" stroke-linecap="round" />
+                <line x1="24" y1="3.5" x2="24" y2="8.5" stroke="#539890" stroke-width="2" stroke-linecap="round" />
+                <!-- Mini grid dots inside -->
+                <rect x="9" y="17" width="4.2" height="4.2" rx="1.2" fill="#2A877F" />
+                <rect x="15.8" y="17" width="4.2" height="4.2" rx="1.2" fill="#2A877F" />
+                <rect x="22.6" y="17" width="4.2" height="4.2" rx="1.2" fill="#FFFFFF" stroke="#8EC5BE"
+                  stroke-width="1.1" />
+                <rect x="9" y="23" width="4.2" height="4.2" rx="1.2" fill="#FFFFFF" stroke="#8EC5BE" stroke-width="1.1" />
+                <rect x="15.8" y="23" width="4.2" height="4.2" rx="1.2" fill="#FFFFFF" stroke="#8EC5BE"
+                  stroke-width="1.1" />
+                <!-- Small warm clock badge on bottom right -->
+                <circle cx="32.5" cy="25.5" r="6.8" fill="#FFF8EE" stroke="#E5A776" stroke-width="1.6" />
+                <path d="M32.5 22.3V25.7L34.8 27" stroke="#C76A2E" stroke-width="1.7" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </div>
+            <h1 class="settings-title">Countdown.</h1>
           </div>
-          <h1 class="settings-title">Countdown.</h1>
+
+          <!-- Compact Year Switcher -->
+          <div class="year-switcher" aria-label="Chọn năm theo dõi">
+            <button type="button" class="year-step-btn" id="prevYearBtn" aria-label="Năm trước">‹</button>
+            <span class="year-display" id="activeYearDisplay" title="Bấm để xem toàn năm">2026</span>
+            <button type="button" class="year-step-btn" id="nextYearBtn" aria-label="Năm sau">›</button>
+          </div>
         </div>
 
-        <!-- Tabs Bar: 2027, M01 .. M12 -->
-        <div class="tabs-bar tracking-tabs-bar" id="trackingTabsBar" role="tablist"
-          aria-label="Chọn năm hoặc tháng theo dõi">
-          <button class="tab-btn active" role="tab" aria-selected="true" data-period="2027" type="button">2027</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M01" type="button">M01</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M02" type="button">M02</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M03" type="button">M03</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M04" type="button">M04</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M05" type="button">M05</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M06" type="button">M06</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M07" type="button">M07</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M08" type="button">M08</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M09" type="button">M09</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M10" type="button">M10</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M11" type="button">M11</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-period="M12" type="button">M12</button>
+        <!-- Month Tabs Bar: M01 .. M12 -->
+        <div class="tabs-bar tracking-tabs-bar" id="monthTabsBar" role="tablist" aria-label="Chọn tháng theo dõi">
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="1" type="button">M01</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="2" type="button">M02</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="3" type="button">M03</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="4" type="button">M04</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="5" type="button">M05</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="6" type="button">M06</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="7" type="button">M07</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="8" type="button">M08</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="9" type="button">M09</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="10" type="button">M10</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="11" type="button">M11</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-month="12" type="button">M12</button>
+          <button class="tab-btn active" role="tab" aria-selected="true" data-month="all" type="button">All</button>
         </div>
       </header>
 

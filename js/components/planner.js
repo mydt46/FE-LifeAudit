@@ -164,6 +164,7 @@ export function initPlannerPage() {
   let pendingDeleteTimer = null;
   let currentUserId = null;
   let monthlyIdByPeriod = {};
+  let periodLoadSeq = 0;
   let state = loadPlannerState(today);
 
   const saveState = () => writeStorageJson(STORAGE_KEYS.PLANNER, state);
@@ -213,24 +214,52 @@ export function initPlannerPage() {
       .catch(() => {});
   }
 
-  async function hydrateFromSupabase() {
-    try {
-      currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
-      const monthlies = await api.fetchMonthlies(currentUserId, MONTHLY_TYPES.PLANNER);
-      const nextMonthlyMap = {};
-      monthlies.forEach((row) => {
-        nextMonthlyMap[getPeriodKey(row.year, row.month)] = row.monthly_id;
-      });
-      monthlyIdByPeriod = nextMonthlyMap;
+  function clearCachedPeriodTasks(periodKey) {
+    const prefix = `${periodKey}-`;
+    Object.keys(state.byDate).forEach((dateKey) => {
+      if (dateKey.startsWith(prefix)) delete state.byDate[dateKey];
+    });
+  }
 
-      const scheduleRows = await api.fetchPlannerSchedules(monthlies.map((r) => r.monthly_id));
-      const nextByDate = {};
+  async function loadPeriodFromSupabase(year, month) {
+    const seq = ++periodLoadSeq;
+    const pKey = getPeriodKey(year, month);
+
+    try {
+      if (currentUserId == null) {
+        currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
+        if (seq !== periodLoadSeq) return;
+      }
+
+      const monthlyRow = await api.fetchMonthlyByPeriod(
+        currentUserId,
+        MONTHLY_TYPES.PLANNER,
+        year,
+        month
+      );
+      if (seq !== periodLoadSeq) return;
+
+      if (monthlyRow && monthlyRow.monthly_id != null) {
+        monthlyIdByPeriod[pKey] = monthlyRow.monthly_id;
+      } else {
+        delete monthlyIdByPeriod[pKey];
+      }
+
+      const scheduleRows =
+        monthlyRow && monthlyRow.monthly_id != null
+          ? await api.fetchPlannerSchedules(monthlyRow.monthly_id)
+          : [];
+      if (seq !== periodLoadSeq) return;
+
+      clearCachedPeriodTasks(pKey);
+      const updatedKeys = new Set();
+
       scheduleRows.forEach((row) => {
         if (!row.schedule_date) return;
         const dateKey = String(row.schedule_date).slice(0, 10);
         if (!isIsoDateString(dateKey)) return;
-        if (!nextByDate[dateKey]) nextByDate[dateKey] = [];
-        nextByDate[dateKey].push({
+        if (!state.byDate[dateKey]) state.byDate[dateKey] = [];
+        state.byDate[dateKey].push({
           id: String(row.schedule_id),
           scheduleId: row.schedule_id,
           monthlyId: row.monthly_id,
@@ -240,13 +269,14 @@ export function initPlannerPage() {
           details: row.sub_plan || "",
           done: Boolean(row.is_done),
         });
+        updatedKeys.add(dateKey);
       });
 
-      Object.keys(nextByDate).forEach((k) => sortDayTasksByTime(nextByDate[k]));
-      state = { byDate: nextByDate };
+      updatedKeys.forEach((k) => sortDayTasksByTime(state.byDate[k]));
       saveState();
       renderCalendar();
     } catch (_) {
+      if (seq !== periodLoadSeq) return;
       showToast("Không thể tải dữ liệu từ Supabase, đang hiển thị dữ liệu cục bộ");
     }
   }
@@ -463,22 +493,27 @@ export function initPlannerPage() {
     closeFormModal();
   }
 
+  function switchPeriod(nextYear, nextMonth) {
+    activeYear = nextYear;
+    activeMonth = nextMonth;
+    renderCalendar();
+    loadPeriodFromSupabase(activeYear, activeMonth);
+  }
+
   function bindEvents() {
     dom.monthTabBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeMonth = parseInt(btn.dataset.month, 10) || 1;
-        renderCalendar();
+        const targetMonth = parseInt(btn.dataset.month, 10) || 1;
+        switchPeriod(activeYear, targetMonth);
       });
     });
 
     dom.prevYearBtn?.addEventListener("click", () => {
-      activeYear = Math.max(YEAR_BOUNDS.MIN, activeYear - 1);
-      renderCalendar();
+      switchPeriod(Math.max(YEAR_BOUNDS.MIN, activeYear - 1), 12);
     });
 
     dom.nextYearBtn?.addEventListener("click", () => {
-      activeYear = Math.min(YEAR_BOUNDS.MAX, activeYear + 1);
-      renderCalendar();
+      switchPeriod(Math.min(YEAR_BOUNDS.MAX, activeYear + 1), 1);
     });
 
     dom.calendarGridEl?.addEventListener("click", (e) => {
@@ -543,5 +578,5 @@ export function initPlannerPage() {
 
   bindEvents();
   renderCalendar();
-  hydrateFromSupabase();
+  loadPeriodFromSupabase(activeYear, activeMonth);
 }
