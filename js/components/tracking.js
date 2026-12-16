@@ -4,7 +4,6 @@
 
 import {
   STORAGE_KEYS,
-  SVG_ICONS,
   TIMING_MS,
   TRACKING_TASK_COLORS,
   YEAR_BOUNDS,
@@ -110,7 +109,6 @@ export function initTrackingPage() {
     prevYearBtn: byId("prevYearBtn"),
     nextYearBtn: byId("nextYearBtn"),
     monthTabBtns: qsa("#monthTabsBar .tab-btn"),
-    monthDaysCard: byId("monthDaysCard"),
     taskSectionTitle: byId("taskSectionTitle"),
     taskSummaryPill: byId("taskSummaryPill"),
     addTaskForm: byId("addTaskForm"),
@@ -254,50 +252,31 @@ export function initTrackingPage() {
     });
   }
 
-  function renderMonthTimeline() {
-    const daysCount = getDaysInMonth(activeYear, activeMonth);
-    const monthCode = `M${pad2(activeMonth)}`;
-    const today = getTodayParts();
-    let passedCount = 0;
-    let boxesHtml = "";
-
+  function buildMatrixHeaderHtml(daysCount, today) {
+    let dayColsHtml = "";
     for (let d = 1; d <= daysCount; d++) {
       const cellTime = new Date(activeYear, activeMonth - 1, d).getTime();
       const isPassed = cellTime < today.midnight;
       const isToday = cellTime === today.midnight;
-      if (isPassed) passedCount++;
-
-      const classes = ["day-box-timeline"];
-      if (isPassed) classes.push("passed");
-      if (isToday) classes.push("today");
       const statusLabel = isPassed ? "Đã trôi qua" : isToday ? "Hôm nay" : "Chưa tới";
       const tooltip = `${formatShortWeekdayDate(activeYear, activeMonth, d)} · ${statusLabel}`;
 
-      boxesHtml += `
-        <div class="${classes.join(" ")}" role="checkbox" aria-checked="${isPassed}"
-          aria-readonly="true" title="${escapeHtml(tooltip)}">
-          <span class="day-num">${d}</span>
-          <span class="day-check-dot">${isPassed ? SVG_ICONS.CHECK_MINI : ""}</span>
+      const classes = ["task-day-col-head"];
+      if (isPassed) classes.push("is-passed");
+      if (isToday) classes.push("is-today");
+
+      dayColsHtml += `
+        <div class="${classes.join(" ")}" title="${escapeHtml(tooltip)}">
+          <span class="task-day-head-num">${d}</span>
+          ${isPassed ? `<span class="task-day-head-check" aria-hidden="true">✓</span>` : ""}
         </div>
       `;
     }
 
-    const remainingCount = daysCount - passedCount;
-    const passedPct = Math.round((passedCount / daysCount) * 100);
-
-    dom.monthDaysCard.innerHTML = `
-      <div class="washi-tape washi-beige" aria-hidden="true"></div>
-      <div class="tracking-card-header">
-        <div class="countdown-title-group">
-          <div class="countdown-icon-tile" aria-hidden="true">${SVG_ICONS.CALENDAR}</div>
-          <h2 class="countdown-card-title">Tháng ${pad2(activeMonth)} (${activeYear})</h2>
-        </div>
-        <div class="countdown-meta-group">
-          <span class="countdown-pill countdown-pill-warm">Còn ${remainingCount} ngày</span>
-        </div>
-      </div>
-      <div class="day-boxes day-boxes-timeline" aria-label="Danh sách các ngày trong tháng ${pad2(activeMonth)}/${activeYear}">
-        ${boxesHtml}
+    return `
+      <div class="task-matrix-header" role="row">
+        <div class="task-info-col task-matrix-corner" aria-hidden="true"></div>
+        ${dayColsHtml}
       </div>
     `;
   }
@@ -305,46 +284,40 @@ export function initTrackingPage() {
   function buildTaskRowHtml(task, daysCount, today) {
     const checks = task.checks || {};
     const doneCount = countTaskChecksInMonth(task, activeYear, activeMonth, daysCount);
-    const pct = Math.round((doneCount / daysCount) * 100);
     const accent = task.color || TRACKING_TASK_COLORS[0].hex;
     const isConfirming = pendingDeleteId === task.id;
 
-    let boxesHtml = "";
+    let pillsHtml = "";
     for (let d = 1; d <= daysCount; d++) {
       const key = formatDateKey(activeYear, activeMonth, d);
       const isChecked = Boolean(checks[key]);
       const cellTime = new Date(activeYear, activeMonth - 1, d).getTime();
-      const classes = ["day-box"];
+      const classes = ["day-box", "task-day-pill"];
       if (isChecked) classes.push("checked");
       else if (cellTime < today.midnight) classes.push("past-unchecked");
       if (cellTime === today.midnight) classes.push("today");
 
       const title = `${task.name} · ${formatShortWeekdayDate(activeYear, activeMonth, d)} (${isChecked ? "Đã hoàn thành" : "Chưa đánh dấu"})`;
-      boxesHtml += `<button type="button" class="${classes.join(" ")}" data-task-id="${escapeHtml(task.id)}"
+      pillsHtml += `<button type="button" class="${classes.join(" ")}" data-task-id="${escapeHtml(task.id)}"
         data-date-key="${key}" data-day="${d}" title="${escapeHtml(title)}"
-        aria-pressed="${isChecked}" aria-label="${escapeHtml(title)}">${d}</button>`;
+        aria-pressed="${isChecked}" aria-label="${escapeHtml(title)}"></button>`;
     }
 
     return {
       doneCount,
       html: `
-        <div class="task-item" style="--task-accent: ${escapeHtml(accent)}" data-task-row="${escapeHtml(task.id)}">
-          <div class="task-item-header">
-            <div class="task-item-title-wrap">
-              <span class="task-color-dot" aria-hidden="true"></span>
-              <span class="task-item-name">${escapeHtml(task.name)}</span>
-            </div>
-            <div class="task-item-actions">
-              <span class="task-stat-pill">${doneCount}/${daysCount} ngày · ${pct}%</span>
-              <button type="button" class="task-icon-btn" data-edit-task="${escapeHtml(task.id)}">
-                ${SVG_ICONS.EDIT}<span>Sửa</span>
-              </button>
-              <button type="button" class="task-icon-btn btn-delete" data-delete-task="${escapeHtml(task.id)}">
-                ${SVG_ICONS.TRASH}<span>${isConfirming ? "Chắc chắn?" : "Xóa"}</span>
+        <div class="task-matrix-row" style="--task-accent: ${escapeHtml(accent)}" data-task-row="${escapeHtml(task.id)}" role="row">
+          <div class="task-info-col">
+            <div class="task-item-name">${escapeHtml(task.name)}</div>
+            <div class="task-meta-row">
+              <span class="task-count-label">${doneCount}/${daysCount} ngày</span>
+              <button type="button" class="task-text-btn" data-edit-task="${escapeHtml(task.id)}">Sửa</button>
+              <button type="button" class="task-text-btn btn-delete ${isConfirming ? "is-confirming" : ""}" data-delete-task="${escapeHtml(task.id)}">
+                ${isConfirming ? "Chắc chắn?" : "Xóa"}
               </button>
             </div>
           </div>
-          <div class="day-boxes task-day-boxes" aria-label="Các ô tracking của ${escapeHtml(task.name)}">${boxesHtml}</div>
+          ${pillsHtml}
         </div>
       `,
     };
@@ -353,14 +326,14 @@ export function initTrackingPage() {
   function renderTaskList() {
     const daysCount = getDaysInMonth(activeYear, activeMonth);
     const today = getTodayParts();
-    dom.taskSectionTitle.textContent = `Danh sách Task · M${pad2(activeMonth)}/${activeYear}`;
+    dom.taskSectionTitle.textContent = `Tháng ${pad2(activeMonth)}/${activeYear}`;
 
     const activeTasks = getActiveTasks();
     if (activeTasks.length === 0) {
       dom.taskSummaryPill.textContent = "0 task";
       dom.taskListEl.innerHTML = `
         <div class="task-empty-state">
-          Chưa có task nào. Hãy nhập tên task ở ô phía trên và bấm <strong>+ Thêm task</strong> để bắt đầu tracking!
+          Chưa có task nào. Hãy nhập tên task ở ô phía dưới và bấm <strong>+ Thêm task</strong> để bắt đầu tracking!
         </div>
       `;
       return;
@@ -378,7 +351,12 @@ export function initTrackingPage() {
     const totalPossible = activeTasks.length * daysCount;
     const overallPct = totalPossible > 0 ? Math.round((totalDoneCells / totalPossible) * 100) : 0;
     dom.taskSummaryPill.textContent = `${activeTasks.length} task · ${totalDoneCells} lượt (${overallPct}%)`;
-    dom.taskListEl.innerHTML = rowsHtml;
+    dom.taskListEl.innerHTML = `
+      <div class="task-matrix" style="--days-count: ${daysCount}" role="grid" aria-label="Bảng tracking tháng ${pad2(activeMonth)}/${activeYear}">
+        ${buildMatrixHeaderHtml(daysCount, today)}
+        ${rowsHtml}
+      </div>
+    `;
   }
 
   function syncHeaderControls() {
@@ -392,7 +370,6 @@ export function initTrackingPage() {
 
   function renderAll() {
     syncHeaderControls();
-    renderMonthTimeline();
     renderTaskList();
   }
 

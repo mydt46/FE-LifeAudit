@@ -218,13 +218,8 @@
 
       <!-- Main Tracking Cards Area -->
       <section class="tracking-grid" aria-label="Theo dõi ngày và danh sách task">
-        <!-- Card 1: Month Days Timeline (day-boxes auto-checked for passed days) -->
-        <article class="tracking-card" id="monthDaysCard">
-          <!-- Populated dynamically by tracking.js -->
-        </article>
-
-        <!-- Card 2: Tasks Tracking List + CRUD -->
-        <article class="countdown-card task-tracker-card">
+        <!-- Tasks Tracking Matrix + CRUD -->
+        <article class="tracking-card task-tracker-card">
           <div class="countdown-card-header">
             <div class="countdown-title-group">
               <div class="countdown-icon-tile" aria-hidden="true">
@@ -234,12 +229,17 @@
                   <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
                 </svg>
               </div>
-              <h2 class="countdown-card-title" id="taskSectionTitle">Danh sách Task</h2>
+              <h2 class="countdown-card-title" id="taskSectionTitle"></h2>
             </div>
 
             <div class="countdown-meta-group">
               <span class="countdown-pill" id="taskSummaryPill">0 task</span>
             </div>
+          </div>
+
+          <!-- Task Rows Container -->
+          <div class="task-list" id="taskList">
+            <!-- Populated dynamically by tracking.js -->
           </div>
 
           <!-- Quick Add Task Form -->
@@ -252,10 +252,6 @@
             <button type="submit" class="btn-teal">+ Thêm task</button>
           </form>
 
-          <!-- Task Rows Container -->
-          <div class="task-list" id="taskList">
-            <!-- Populated dynamically by tracking.js -->
-          </div>
         </article>
       </section>
     </main>
