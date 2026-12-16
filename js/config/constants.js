@@ -152,9 +152,9 @@ export const ACCOUNT_TAB_SECTION_MAP = Object.freeze({
 });
 
 export const DEFAULT_PROFILE = Object.freeze({
-  displayName: "Mỹ Đào Thị",
-  bio: "Mỗi ngày tiến bộ thêm 1% ✨",
-  email: "mydaothi@lifeaudit.app",
+  displayName: "",
+  bio: "",
+  email: "",
 });
 
 export const DEFAULT_HOME_NOTES = Object.freeze([
@@ -184,36 +184,11 @@ export const DEFAULT_ACCOUNT_STATE = Object.freeze({
   avatarType: "preset",
   avatarValue: "bunny",
   targets: Object.freeze({
-    personal: "TOEIC 785 & Đọc 24 cuốn sách",
-    work: "Hoàn thành KPI & nâng cấp kỹ năng chuyên môn",
-    family: "Du lịch cùng gia đình 2 chuyến/năm",
+    personal: "",
+    work: "",
+    family: "",
   }),
-  reminders: Object.freeze([
-    Object.freeze({
-      id: "rem-1",
-      reminderId: null,
-      title: "Đánh giá mục tiêu & tài chính quý",
-      date: "2027-03-31",
-      label: "quarterly",
-      read: false,
-    }),
-    Object.freeze({
-      id: "rem-2",
-      reminderId: null,
-      title: "Khám sức khỏe tổng quát định kỳ",
-      date: "2027-06-15",
-      label: "semi-annual",
-      read: false,
-    }),
-    Object.freeze({
-      id: "rem-3",
-      reminderId: null,
-      title: "Gia hạn bảo hiểm & tổng kết năm",
-      date: "2027-12-20",
-      label: "annual",
-      read: false,
-    }),
-  ]),
+  reminders: Object.freeze([]),
   email: DEFAULT_PROFILE.email,
 });
 
