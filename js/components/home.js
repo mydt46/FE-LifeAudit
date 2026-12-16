@@ -1240,12 +1240,13 @@ export function initHomePage() {
       state.currentUserId = Number(profile.user_id);
       if (profile.full_name) state.profileInfo.displayName = profile.full_name;
       if (profile.quote != null) state.profileInfo.bio = profile.quote;
+      const todayKey = getTodayKey();
+      const bounds = getCalendarBounds();
 
-      // TODO
       const [reminderRows, defaultSchedRows, allDailyRows] = await Promise.all([
         api.fetchDueReminders(state.currentUserId, getEndOfTodayIso()),
         api.fetchDefaultSchedules(),
-        api.fetchAllDailies(state.currentUserId),
+        api.fetchAllDailies(state.currentUserId, bounds.minDateKey, bounds.maxDateKey),
       ]);
 
       state.dueReminders = mapDueReminders(reminderRows);
@@ -1253,13 +1254,11 @@ export function initHomePage() {
       state.dailyByDate = mapDailiesToDateMap(allDailyRows);
 
       const dateParam = urlParams.get("date");
-      const todayKey = getTodayKey();
-      const bounds = getCalendarBounds();
       const targetDate =
         dateParam &&
-        isIsoDateString(dateParam) &&
-        dateParam >= bounds.minDateKey &&
-        dateParam <= bounds.maxDateKey
+          isIsoDateString(dateParam) &&
+          dateParam >= bounds.minDateKey &&
+          dateParam <= bounds.maxDateKey
           ? dateParam
           : todayKey;
 

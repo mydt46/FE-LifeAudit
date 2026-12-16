@@ -117,6 +117,19 @@ export function getEndOfTodayIso() {
   ).toISOString();
 }
 
+export function getLimit3Months() {
+  const todayMidnight = getTodayMidnight();
+  const year = todayMidnight.getFullYear();
+  const month = todayMidnight.getMonth();
+  const minMonthStart = new Date(year, month - 1, 1);
+  const maxMonthEnd = new Date(year, month + 2, 0);
+
+  return {
+    minDateKey: dateKeyOf(minMonthStart),
+    maxDateKey: dateKeyOf(maxMonthEnd),
+  };
+}
+
 export function parseDateKeyToDate(dateKey) {
   const [y, m, d] = String(dateKey).split("-").map(Number);
   return new Date(y, m - 1, d);

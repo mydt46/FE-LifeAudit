@@ -292,13 +292,15 @@ export async function fetchDefaultSchedules() {
   return Array.isArray(data) ? data : [];
 }
 
-export async function fetchAllDailies(userId) {
+export async function fetchAllDailies(userId, minDateKey, maxDateKey) {
   const db = getSupabaseDb();
   const data = await runQuery(
     db
       .from(DB_TABLES.DAILIES)
       .select("daily_id, user_id, daily_date, is_default, created_at")
       .eq("user_id", userId)
+      .gte("daily_date", minDateKey)
+      .lte("daily_date", maxDateKey)
       .order("daily_date", { ascending: false }),
     "fetchAllDailies"
   );

@@ -1753,8 +1753,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 0 22px;
+  gap: 4px;
+  padding: 0 10px;
   min-height: 46px;
   border-radius: 14px;
   border: none;
