@@ -39,42 +39,12 @@ function createEmptyMonthData() {
   };
 }
 
-function createStarterState(year, month) {
-  return {
-    months: {
-      [getPeriodKey(year, month)]: {
-        priorities: [
-          { todoId: null, text: "Hoàn thành kế hoạch tổng kết tháng", done: true },
-          { todoId: null, text: "Duy trì thói quen học tiếng Anh 1 giờ/ngày", done: false },
-          { todoId: null, text: "Sắp xếp lại tài chính & mục tiêu 2027", done: false },
-        ],
-        goals: [
-          { id: "g-1", todoId: null, text: "Đọc xong 2 cuốn sách phát triển bản thân", done: false },
-          { id: "g-2", todoId: null, text: "Tập thể dục tối thiểu 16 buổi trong tháng", done: true },
-          { id: "g-3", todoId: null, text: "Ngủ trước 23h30 ít nhất 5 ngày/tuần", done: false },
-        ],
-        todos: [
-          { id: "t-1", todoId: null, text: "Dọn dẹp lại bàn làm việc & không gian học", done: true },
-          { id: "t-2", todoId: null, text: "Lên danh sách sách muốn đọc quý tới", done: false },
-          { id: "t-3", todoId: null, text: "Đặt lịch khám sức khỏe định kỳ", done: false },
-          { id: "t-4", todoId: null, text: "Sao lưu dữ liệu & ảnh quan trọng", done: false },
-        ],
-        noteId: null,
-        notes:
-          "• Tập trung làm xong Top 3 Priorities trước khi nhận thêm việc mới.\n• Giữ nhịp nghỉ ngơi đều đặn vào cuối tuần để nạp lại năng lượng.",
-      },
-    },
-  };
-}
-
 function loadChecklistState(year, month) {
   const parsed = readStorageJson(STORAGE_KEYS.CHECKLIST, null);
   if (parsed && typeof parsed.months === "object") {
     return { months: parsed.months };
   }
-  const starter = createStarterState(year, month);
-  writeStorageJson(STORAGE_KEYS.CHECKLIST, starter);
-  return starter;
+  return { months: {} };
 }
 
 function normalizeMonthBucket(bucket) {
@@ -491,7 +461,7 @@ export function initChecklistPage() {
           item.done = !item.done;
           saveState();
           if (currentUserId != null && item.todoId != null) {
-            api.updateTodo(item.todoId, { is_done: item.done }).catch(() => {});
+            api.updateTodo(item.todoId, { is_done: item.done }).catch(() => { });
           }
           renderFn();
           updateCounters();
@@ -505,7 +475,7 @@ export function initChecklistPage() {
         const data = getActiveMonthData();
         const target = data[listKey].find((it) => it.id === id);
         if (target && target.todoId != null && currentUserId != null) {
-          api.deleteTodos(target.todoId).catch(() => {});
+          api.deleteTodos(target.todoId).catch(() => { });
         }
         data[listKey] = data[listKey].filter((it) => it.id !== id);
         saveState();
@@ -526,7 +496,7 @@ export function initChecklistPage() {
       saveState();
       scheduleDebouncedSync(`${listKey}-${id}`, () => {
         if (currentUserId != null && item.todoId != null && item.text.trim()) {
-          api.updateTodo(item.todoId, { title: item.text.trim() }).catch(() => {});
+          api.updateTodo(item.todoId, { title: item.text.trim() }).catch(() => { });
         }
       });
     });
@@ -620,7 +590,7 @@ export function initChecklistPage() {
       const doneItems = data.todos.filter((t) => t.done);
       if (doneItems.length === 0) return;
       const doneIds = doneItems.map((t) => t.todoId).filter((id) => id != null);
-      if (doneIds.length > 0 && currentUserId != null) api.deleteTodos(doneIds).catch(() => {});
+      if (doneIds.length > 0 && currentUserId != null) api.deleteTodos(doneIds).catch(() => { });
       data.todos = data.todos.filter((t) => !t.done);
       saveState();
       renderTodos();

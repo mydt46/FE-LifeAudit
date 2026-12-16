@@ -28,53 +28,6 @@ import {
 } from "../utils/helpers.js";
 import { bindModals, closeModal, openModal } from "./modal.js";
 
-// ---------------------------------------------------------
-// Pure Data Helpers & Mappers
-// ---------------------------------------------------------
-function createStarterState(todayInfo) {
-  const { year: y, month: m, day } = todayInfo;
-  const maxSampleDay = Math.max(1, Math.min(day - 1, 12));
-
-  const makeChecks = (patternFn) => {
-    const map = {};
-    for (let d = 1; d <= maxSampleDay; d++) {
-      if (patternFn(d)) map[formatDateKey(y, m, d)] = true;
-    }
-    return map;
-  };
-
-  return {
-    tasksByPeriod: {
-      [getPeriodKey(y, m)]: [
-        {
-          id: "task-read",
-          taskId: null,
-          trackingId: null,
-          name: "Đọc sách 30 phút",
-          color: "#23837b",
-          checks: makeChecks((d) => d % 3 !== 0),
-        },
-        {
-          id: "task-workout",
-          taskId: null,
-          trackingId: null,
-          name: "Tập thể dục / Đi bộ",
-          color: "#b85c28",
-          checks: makeChecks((d) => d % 2 === 1),
-        },
-        {
-          id: "task-journal",
-          taskId: null,
-          trackingId: null,
-          name: "Viết nhật ký & tổng kết ngày",
-          color: "#c95b7a",
-          checks: makeChecks((d) => d <= Math.max(2, maxSampleDay - 2)),
-        },
-      ],
-    },
-  };
-}
-
 function loadTrackingState(todayInfo) {
   const parsed = readStorageJson(STORAGE_KEYS.TRACKING, null);
   if (parsed && parsed.tasksByPeriod && typeof parsed.tasksByPeriod === "object") {
@@ -85,9 +38,7 @@ function loadTrackingState(todayInfo) {
       tasksByPeriod: { [getPeriodKey(todayInfo.year, todayInfo.month)]: parsed.tasks },
     };
   }
-  const starter = createStarterState(todayInfo);
-  writeStorageJson(STORAGE_KEYS.TRACKING, starter);
-  return starter;
+  return { tasksByPeriod: {} };
 }
 
 function parseTaskData(rawTaskData) {

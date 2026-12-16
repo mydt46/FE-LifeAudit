@@ -33,70 +33,12 @@ import {
 } from "../utils/helpers.js";
 import { bindModals, closeModal, openModal } from "./modal.js";
 
-// ---------------------------------------------------------
-// Pure Data Helpers & Mappers
-// ---------------------------------------------------------
-function createStarterState(today) {
-  const { year: y, month: m, day } = today;
-  const daysInCurrentMonth = getDaysInMonth(y, m);
-  const d1 = day;
-  const d2 = Math.min(daysInCurrentMonth, day + 2);
-  const d3 = Math.max(1, day - 2);
-
-  const byDate = {};
-  const addSample = (dayNum, item) => {
-    const k = formatDateKey(y, m, dayNum);
-    if (!byDate[k]) byDate[k] = [];
-    byDate[k].push(item);
-  };
-
-  addSample(d1, {
-    id: "plan-sample-1",
-    title: "Review kế hoạch tuần",
-    time: "09:00",
-    category: "work",
-    details:
-      "Kiểm tra lại các đầu việc ưu tiên trong tuần này, chốt mục tiêu quan trọng và sắp xếp lịch làm việc hợp lý.",
-    done: false,
-  });
-  addSample(d1, {
-    id: "plan-sample-2",
-    title: "Đọc sách 30 phút",
-    time: "21:00",
-    category: "study",
-    details: "Đọc chương tiếp theo và ghi lại 3 ý chính đáng nhớ vào sổ tay.",
-    done: false,
-  });
-  addSample(d2, {
-    id: "plan-sample-3",
-    title: "Đi bộ & giãn cơ",
-    time: "17:30",
-    category: "health",
-    details: "Đi bộ nhẹ 30 phút ngoài trời và tập giãn cơ vai gáy sau giờ làm.",
-    done: false,
-  });
-  if (d3 !== d1) {
-    addSample(d3, {
-      id: "plan-sample-4",
-      title: "Tổng kết chi tiêu",
-      time: "20:00",
-      category: "personal",
-      details: "Cập nhật bảng chi tiêu đầu tháng và đối chiếu ngân sách cá nhân.",
-      done: true,
-    });
-  }
-
-  return { byDate };
-}
-
 function loadPlannerState(today) {
   const parsed = readStorageJson(STORAGE_KEYS.PLANNER, null);
   if (parsed && typeof parsed.byDate === "object") {
     return { byDate: parsed.byDate };
   }
-  const starter = createStarterState(today);
-  writeStorageJson(STORAGE_KEYS.PLANNER, starter);
-  return starter;
+  return { byDate: {} };
 }
 
 function normalizeCategoryFromDbLabel(dbLabel) {
@@ -211,7 +153,7 @@ export function initPlannerPage() {
         is_done: Boolean(task.done),
         label: toDbLabelFromCategory(task.category),
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 
   function clearCachedPeriodTasks(periodKey) {
@@ -557,7 +499,7 @@ export function initPlannerPage() {
       const { dateKey, taskId } = activeDetailRef;
       const title = task.title;
       if (task.scheduleId != null && currentUserId != null) {
-        api.deleteSchedule(task.scheduleId).catch(() => {});
+        api.deleteSchedule(task.scheduleId).catch(() => { });
       }
       state.byDate[dateKey] = (state.byDate[dateKey] || []).filter((t) => t.id !== taskId);
       if (state.byDate[dateKey].length === 0) delete state.byDate[dateKey];
