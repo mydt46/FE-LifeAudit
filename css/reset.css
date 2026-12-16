@@ -1,0 +1,37 @@
+/* =========================================================
+   Life Audit — Browser Reset & Base Typography
+   ========================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(rgba(150, 138, 115, 0.14) 1px, transparent 1px),
+    linear-gradient(180deg, #f5f3ea 0%, #efede4 100%);
+  background-size: 22px 22px, 100% 100%;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.45;
+}
+
+body.no-paper-fx .washi-tape {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.no-paper-fx .card-goal {
+  background-image: none;
+}

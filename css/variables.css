@@ -1,0 +1,75 @@
+/* =========================================================
+   Life Audit — Design Tokens & CSS Variables
+   ========================================================= */
+
+:root {
+  /* Paper & Surface Palette */
+  --bg-canvas: #f2f0e7;
+  --bg-sidebar: #f7f3e9;
+  --bg-header: #f8f5ec;
+  --bg-white: #ffffff;
+
+  /* Pastel Card Surfaces */
+  --card-pink: #f7d4e1;
+  --card-pink-border: #eabfd0;
+  --card-pink-icon: #f1bfd1;
+
+  --card-peach: #f9d7be;
+  --card-peach-border: #ebc2a4;
+  --card-peach-icon: #f1c09e;
+
+  --card-coral: #f8d2c5;
+  --card-coral-border: #eabeb0;
+  --card-coral-icon: #f1bca9;
+
+  --card-sage: #dcead9;
+  --card-sage-border: #c5d9c1;
+  --card-sage-icon: #c6dfc1;
+
+  --card-lavender: #e8dff5;
+  --card-lavender-border: #d5c7ea;
+  --card-lavender-icon: #d7c7ee;
+
+  --card-sky: #dbeaf5;
+  --card-sky-border: #c3d9ea;
+  --card-sky-icon: #c2dcef;
+
+  /* Ink & Accent Colors */
+  --ink-primary: #2b2520;
+  --ink-secondary: #4c453e;
+  --ink-muted: #76665b;
+  --accent-olive: #7a6745;
+  --accent-olive-hover: #695839;
+  --accent-terracotta: #a9551e;
+  --accent-terracotta-hover: #934717;
+  --brand-indigo: #4b5ba8;
+
+  /* Typography */
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13.5px;
+  --text-base: 14.5px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+
+  /* Spacing Scale */
+  --space-xs: 6px;
+  --space-sm: 10px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 26px;
+
+  /* Borders & Radii */
+  --border-paper: #e5dfd0;
+  --radius-card: 24px;
+  --radius-sidebar: 22px;
+  --radius-input: 15px;
+  --radius-btn: 12px;
+
+  /* Shadows */
+  --shadow-card: 0 7px 20px rgba(92, 76, 54, 0.08), 0 2px 6px rgba(92, 76, 54, 0.04);
+  --shadow-soft: 0 3px 10px rgba(85, 68, 48, 0.07);
+  --shadow-btn: 0 2px 6px rgba(70, 52, 42, 0.08);
+}

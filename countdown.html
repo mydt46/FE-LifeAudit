@@ -5,16 +5,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Life Audit — Countdown</title>
-  <link rel="icon" type="image/png" href="img/icon/life-m-icon.png" />
-  <link rel="apple-touch-icon" href="img/icon/life-m-icon.png" />
+  <link rel="icon" type="image/png" href="assets/images/life-m-icon.png" />
+  <link rel="apple-touch-icon" href="assets/images/life-m-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="css/main.css" />
 </head>
 
-<body>
+<body data-page="countdown">
   <div class="app-shell">
     <!-- Mobile Sidebar Toggle -->
     <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở menu điều hướng">
@@ -231,8 +231,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config/env.js"></script>
-  <script src="js/countdown.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 
 </html>
