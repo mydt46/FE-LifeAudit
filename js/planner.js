@@ -4,7 +4,9 @@
 
 (() => {
   const STORAGE_KEY = "life_audit_planner_v1";
+  const ACCOUNT_STORAGE_KEY = "life_audit_account_v1";
   const SETTINGS_STORAGE_KEY = "life_audit_settings_v1";
+  const MONTHLY_TYPE_PLANNER = "PLANNER";
 
   const WEEKDAYS_FULL_VI = [
     "Chủ Nhật",
@@ -25,8 +27,12 @@
   };
 
   const today = getTodayParts();
-  let activeYear = today.year;
-  let activeMonth = today.month; // 1..12
+  const urlParams = new URLSearchParams(window.location.search);
+  const yearParam = parseInt(urlParams.get("year"), 10);
+  const monthParam = parseInt(urlParams.get("month"), 10);
+
+  let activeYear = !Number.isNaN(yearParam) && yearParam >= 2020 && yearParam <= 2035 ? yearParam : today.year;
+  let activeMonth = !Number.isNaN(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : today.month; // 1..12
 
   // Modal state
   let formDateKey = null;
@@ -36,6 +42,8 @@
   let pendingDeleteTimer = null;
   let toastTimer = null;
 
+  let currentUserId = null;
+  let monthlyIdByPeriod = {}; // { ["YYYY-MM"]: monthly_id }
   let state = loadState();
 
   // Respect paper-fx preference from Settings page
@@ -62,6 +70,10 @@
 
   function pad2(n) {
     return String(n).padStart(2, "0");
+  }
+
+  function getPeriodKey(year, month) {
+    return `${year}-${pad2(month)}`;
   }
 
   function getDateKey(year, month, day) {
@@ -165,6 +177,263 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {
       // Ignore storage errors
+    }
+  }
+
+  // ---------------------------------------------------------
+  // Supabase Data Layer (connect via js/config/env.js)
+  // ---------------------------------------------------------
+  function getSupabaseDb() {
+    const env = window.TODO_ENV;
+    if (!env || !env.supabase) {
+      throw new Error("Supabase client (window.TODO_ENV) chưa được khởi tạo.");
+    }
+    const schema = env.schema || "public";
+    return typeof env.supabase.schema === "function"
+      ? env.supabase.schema(schema)
+      : env.supabase;
+  }
+
+  function formatDbTimeToHHMM(dbTime) {
+    if (!dbTime) return "";
+    const str = String(dbTime).trim();
+    const match = str.match(/^(\d{2}:\d{2})/);
+    return match ? match[1] : str;
+  }
+
+  function toDbStartTime(timeStr) {
+    const trimmed = String(timeStr || "").trim();
+    if (!trimmed) return null;
+    if (/^\d{2}:\d{2}$/.test(trimmed)) return `${trimmed}:00`;
+    return trimmed;
+  }
+
+  function normalizeCategoryFromDbLabel(dbLabel) {
+    const raw = String(dbLabel || "").trim().toLowerCase();
+    if (!raw) return "work";
+    if (CATEGORIES[raw]) return raw;
+    const stripped = raw.startsWith("cat-") ? raw.slice(4) : raw;
+    if (CATEGORIES[stripped]) return stripped;
+    const matched = Object.entries(CATEGORIES).find(
+      ([, cfg]) => cfg.cls.toLowerCase() === raw
+    );
+    return matched ? matched[0] : "work";
+  }
+
+  function toDbLabelFromCategory(categoryKey) {
+    return (CATEGORIES[categoryKey] || CATEGORIES.work).cls;
+  }
+
+  async function resolveCurrentUserId(db) {
+    const userIdParam = urlParams.get("user_id");
+    if (userIdParam && !Number.isNaN(Number(userIdParam))) {
+      return Number(userIdParam);
+    }
+
+    try {
+      const accRaw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
+      if (accRaw) {
+        const parsed = JSON.parse(accRaw);
+        if (parsed && parsed.userId != null && !Number.isNaN(Number(parsed.userId))) {
+          return Number(parsed.userId);
+        }
+      }
+    } catch (_) {
+      // Ignore storage errors
+    }
+
+    const { data: accountRow, error } = await db
+      .from("accounts")
+      .select("user_id")
+      .order("user_id", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (!error && accountRow && accountRow.user_id != null) {
+      return Number(accountRow.user_id);
+    }
+
+    return 1;
+  }
+
+  async function fetchPlannerDataFromSupabase() {
+    const db = getSupabaseDb();
+    const userId = await resolveCurrentUserId(db);
+    currentUserId = userId;
+
+    const { data: monthlyRows, error: monthliesError } = await db
+      .from("monthlies")
+      .select("monthly_id, user_id, monthly_type, month, year, created_at")
+      .eq("user_id", userId)
+      .eq("monthly_type", MONTHLY_TYPE_PLANNER)
+      .order("year", { ascending: true })
+      .order("month", { ascending: true });
+
+    if (monthliesError) {
+      throw monthliesError;
+    }
+
+    const monthlies = Array.isArray(monthlyRows) ? monthlyRows : [];
+    const nextMonthlyIdByPeriod = {};
+    monthlies.forEach((row) => {
+      nextMonthlyIdByPeriod[getPeriodKey(row.year, row.month)] = row.monthly_id;
+    });
+
+    const monthlyIds = monthlies.map((r) => r.monthly_id);
+    let schedules = [];
+
+    if (monthlyIds.length > 0) {
+      const { data: scheduleRows, error: schedulesError } = await db
+        .from("schedules")
+        .select("schedule_id, daily_id, monthly_id, start_time, end_time, plan, sub_plan, is_done, schedule_date, label, created_at")
+        .in("monthly_id", monthlyIds)
+        .is("daily_id", null)
+        .order("schedule_date", { ascending: true })
+        .order("start_time", { ascending: true, nullsFirst: false })
+        .order("schedule_id", { ascending: true });
+
+      if (schedulesError) {
+        throw schedulesError;
+      }
+      schedules = Array.isArray(scheduleRows) ? scheduleRows : [];
+    }
+
+    return {
+      monthlyIdByPeriod: nextMonthlyIdByPeriod,
+      schedules
+    };
+  }
+
+  async function ensurePlannerMonthlyId(year, month) {
+    const pKey = getPeriodKey(year, month);
+    if (monthlyIdByPeriod[pKey] != null) {
+      return monthlyIdByPeriod[pKey];
+    }
+    if (currentUserId == null) return null;
+
+    const db = getSupabaseDb();
+    const { data, error } = await db
+      .from("monthlies")
+      .insert({
+        user_id: currentUserId,
+        monthly_type: MONTHLY_TYPE_PLANNER,
+        month,
+        year
+      })
+      .select("monthly_id")
+      .single();
+
+    if (error) throw error;
+    if (data && data.monthly_id != null) {
+      monthlyIdByPeriod[pKey] = data.monthly_id;
+      return data.monthly_id;
+    }
+    return null;
+  }
+
+  async function createScheduleInSupabase(dateKey, task) {
+    if (currentUserId == null) return null;
+    try {
+      const { year, month } = parseDateKey(dateKey);
+      const monthlyId = await ensurePlannerMonthlyId(year, month);
+      if (monthlyId == null) return null;
+
+      const db = getSupabaseDb();
+      const { data, error } = await db
+        .from("schedules")
+        .insert({
+          daily_id: null,
+          monthly_id: monthlyId,
+          start_time: toDbStartTime(task.time),
+          end_time: null,
+          plan: task.title,
+          sub_plan: task.details || null,
+          is_done: Boolean(task.done),
+          schedule_date: dateKey,
+          label: toDbLabelFromCategory(task.category)
+        })
+        .select("schedule_id, monthly_id")
+        .single();
+
+      if (error) throw error;
+      return data || null;
+    } catch (err) {
+      console.error("[Planner] Không thể thêm schedule lên Supabase:", err);
+      return null;
+    }
+  }
+
+  async function updateScheduleInSupabase(task) {
+    if (currentUserId == null || task.scheduleId == null) return;
+    try {
+      const db = getSupabaseDb();
+      const { error } = await db
+        .from("schedules")
+        .update({
+          start_time: toDbStartTime(task.time),
+          plan: task.title,
+          sub_plan: task.details || null,
+          is_done: Boolean(task.done),
+          label: toDbLabelFromCategory(task.category)
+        })
+        .eq("schedule_id", task.scheduleId);
+
+      if (error) throw error;
+    } catch (err) {
+      console.error("[Planner] Không thể cập nhật schedule trên Supabase:", err);
+    }
+  }
+
+  async function deleteScheduleInSupabase(scheduleId) {
+    if (currentUserId == null || scheduleId == null) return;
+    try {
+      const db = getSupabaseDb();
+      const { error } = await db
+        .from("schedules")
+        .delete()
+        .eq("schedule_id", scheduleId);
+
+      if (error) throw error;
+    } catch (err) {
+      console.error("[Planner] Không thể xóa schedule trên Supabase:", err);
+    }
+  }
+
+  async function hydratePlannerFromSupabase() {
+    try {
+      const result = await fetchPlannerDataFromSupabase();
+      monthlyIdByPeriod = result.monthlyIdByPeriod;
+
+      const nextByDate = {};
+      result.schedules.forEach((row) => {
+        if (!row.schedule_date) return;
+        const dateKey = String(row.schedule_date).slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+
+        if (!nextByDate[dateKey]) {
+          nextByDate[dateKey] = [];
+        }
+
+        nextByDate[dateKey].push({
+          id: String(row.schedule_id),
+          scheduleId: row.schedule_id,
+          monthlyId: row.monthly_id,
+          title: row.plan || "",
+          time: formatDbTimeToHHMM(row.start_time),
+          category: normalizeCategoryFromDbLabel(row.label),
+          details: row.sub_plan || "",
+          done: Boolean(row.is_done)
+        });
+      });
+
+      Object.keys(nextByDate).forEach((k) => sortDayTasks(nextByDate[k]));
+
+      state = { byDate: nextByDate };
+      saveState();
+      renderCalendar();
+    } catch (err) {
+      console.error("[Planner] Lỗi khi tải dữ liệu từ Supabase:", err);
+      showToast("Không thể tải dữ liệu từ Supabase, đang hiển thị dữ liệu cục bộ");
     }
   }
 
@@ -428,24 +697,43 @@
         existing.time = time;
         existing.category = category;
         existing.details = details;
+        updateScheduleInSupabase(existing);
       }
       sortDayTasks(state.byDate[formDateKey]);
       saveState();
       renderCalendar();
       showToast(`Đã cập nhật "${title}"`);
     } else {
-      state.byDate[formDateKey].push({
+      const targetDateKey = formDateKey;
+      const newTask = {
         id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        scheduleId: null,
+        monthlyId: null,
         title,
         time,
         category,
         details,
         done: false
-      });
-      sortDayTasks(state.byDate[formDateKey]);
+      };
+      state.byDate[targetDateKey].push(newTask);
+      sortDayTasks(state.byDate[targetDateKey]);
       saveState();
       renderCalendar();
       showToast(`Đã thêm "${title}"`);
+
+      createScheduleInSupabase(targetDateKey, newTask).then((inserted) => {
+        if (inserted && inserted.schedule_id != null) {
+          const oldId = newTask.id;
+          newTask.scheduleId = inserted.schedule_id;
+          newTask.monthlyId = inserted.monthly_id;
+          newTask.id = String(inserted.schedule_id);
+          if (activeDetailRef && activeDetailRef.taskId === oldId) {
+            activeDetailRef.taskId = newTask.id;
+          }
+          saveState();
+          renderCalendar();
+        }
+      });
     }
 
     closeFormModal();
@@ -521,6 +809,7 @@
     if (!task) return;
     task.done = !task.done;
     saveState();
+    updateScheduleInSupabase(task);
     renderCalendar();
     renderDetailModalContent();
     showToast(task.done ? `Đã hoàn thành "${task.title}"` : `Đã mở lại "${task.title}"`);
@@ -547,6 +836,9 @@
 
     const { dateKey, taskId } = activeDetailRef;
     const title = task.title;
+    if (task.scheduleId != null) {
+      deleteScheduleInSupabase(task.scheduleId);
+    }
     state.byDate[dateKey] = (state.byDate[dateKey] || []).filter((t) => t.id !== taskId);
     if (state.byDate[dateKey].length === 0) {
       delete state.byDate[dateKey];
@@ -605,7 +897,8 @@
   });
 
   // ---------------------------------------------------------
-  // Initial Render
+  // Initial Render & Load from Supabase
   // ---------------------------------------------------------
   renderCalendar();
+  hydratePlannerFromSupabase();
 })();

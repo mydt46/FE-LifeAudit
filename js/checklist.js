@@ -4,15 +4,24 @@
 
 (() => {
   const STORAGE_KEY = "life_audit_checklist_v1";
+  const ACCOUNT_STORAGE_KEY = "life_audit_account_v1";
   const SETTINGS_STORAGE_KEY = "life_audit_settings_v1";
+  const MONTHLY_TYPE_CHECKLIST = "CHECKLIST";
 
   const now = new Date();
-  let activeYear = now.getFullYear();
-  let activeMonth = now.getMonth() + 1; // 1..12
+  const urlParams = new URLSearchParams(window.location.search);
+  const yearParam = parseInt(urlParams.get("year"), 10);
+  const monthParam = parseInt(urlParams.get("month"), 10);
+
+  let activeYear = !Number.isNaN(yearParam) && yearParam >= 2020 && yearParam <= 2035 ? yearParam : now.getFullYear();
+  let activeMonth = !Number.isNaN(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : now.getMonth() + 1; // 1..12
   let activeTodoFilter = "all"; // all | active | done
   let notesSaveTimer = null;
   let toastTimer = null;
+  const itemSaveTimers = new Map();
 
+  let currentUserId = null;
+  let monthlyIdByPeriod = {}; // { ["YYYY-MM"]: monthly_id }
   let state = loadState();
 
   // Respect paper-fx preference from Settings page
@@ -39,12 +48,13 @@
   function createEmptyMonthData() {
     return {
       priorities: [
-        { text: "", done: false },
-        { text: "", done: false },
-        { text: "", done: false }
+        { todoId: null, text: "", done: false },
+        { todoId: null, text: "", done: false },
+        { todoId: null, text: "", done: false }
       ],
       goals: [],
       todos: [],
+      noteId: null,
       notes: ""
     };
   }
@@ -115,6 +125,7 @@
     const data = state.months[key];
     if (!Array.isArray(data.priorities) || data.priorities.length !== 3) {
       data.priorities = [0, 1, 2].map((i) => ({
+        todoId: data.priorities?.[i]?.todoId ?? null,
         text: data.priorities?.[i]?.text || "",
         done: Boolean(data.priorities?.[i]?.done)
       }));
@@ -122,7 +133,352 @@
     if (!Array.isArray(data.goals)) data.goals = [];
     if (!Array.isArray(data.todos)) data.todos = [];
     if (typeof data.notes !== "string") data.notes = "";
+    if (data.noteId === undefined) data.noteId = null;
     return data;
+  }
+
+  // ---------------------------------------------------------
+  // Supabase Data Layer (connect via js/config/env.js)
+  // ---------------------------------------------------------
+  function getSupabaseDb() {
+    const env = window.TODO_ENV;
+    if (!env || !env.supabase) {
+      throw new Error("Supabase client (window.TODO_ENV) chưa được khởi tạo.");
+    }
+    const schema = env.schema || "public";
+    return typeof env.supabase.schema === "function"
+      ? env.supabase.schema(schema)
+      : env.supabase;
+  }
+
+  async function resolveCurrentUserId(db) {
+    const userIdParam = urlParams.get("user_id");
+    if (userIdParam && !Number.isNaN(Number(userIdParam))) {
+      return Number(userIdParam);
+    }
+
+    try {
+      const accRaw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
+      if (accRaw) {
+        const parsed = JSON.parse(accRaw);
+        if (parsed && parsed.userId != null && !Number.isNaN(Number(parsed.userId))) {
+          return Number(parsed.userId);
+        }
+      }
+    } catch (_) {
+      // Ignore storage errors
+    }
+
+    const { data: accountRow, error } = await db
+      .from("accounts")
+      .select("user_id")
+      .order("user_id", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (!error && accountRow && accountRow.user_id != null) {
+      return Number(accountRow.user_id);
+    }
+
+    return 1;
+  }
+
+  async function fetchChecklistDataFromSupabase() {
+    const db = getSupabaseDb();
+    const userId = await resolveCurrentUserId(db);
+    currentUserId = userId;
+
+    const { data: monthlyRows, error: monthliesError } = await db
+      .from("monthlies")
+      .select("monthly_id, user_id, monthly_type, month, year, created_at")
+      .eq("user_id", userId)
+      .eq("monthly_type", MONTHLY_TYPE_CHECKLIST)
+      .order("year", { ascending: true })
+      .order("month", { ascending: true });
+
+    if (monthliesError) {
+      throw monthliesError;
+    }
+
+    const monthlies = Array.isArray(monthlyRows) ? monthlyRows : [];
+    const nextMonthlyIdByPeriod = {};
+    const periodKeyByMonthlyId = {};
+
+    monthlies.forEach((row) => {
+      const mKey = getMonthKey(row.year, row.month);
+      nextMonthlyIdByPeriod[mKey] = row.monthly_id;
+      periodKeyByMonthlyId[row.monthly_id] = mKey;
+    });
+
+    const monthlyIds = monthlies.map((r) => r.monthly_id);
+    let todoRows = [];
+    let noteRows = [];
+
+    if (monthlyIds.length > 0) {
+      const [todosRes, notesRes] = await Promise.all([
+        db
+          .from("todos")
+          .select("todo_id, daily_id, monthly_id, title, is_done, is_top3, rank_top3, is_goal, created_at")
+          .in("monthly_id", monthlyIds)
+          .is("daily_id", null)
+          .order("todo_id", { ascending: true }),
+        db
+          .from("notes")
+          .select("note_id, daily_id, monthly_id, tag, title, content, created_at")
+          .in("monthly_id", monthlyIds)
+          .is("daily_id", null)
+          .order("note_id", { ascending: true })
+      ]);
+
+      if (todosRes.error) throw todosRes.error;
+      if (notesRes.error) throw notesRes.error;
+
+      todoRows = Array.isArray(todosRes.data) ? todosRes.data : [];
+      noteRows = Array.isArray(notesRes.data) ? notesRes.data : [];
+    }
+
+    return {
+      monthlyIdByPeriod: nextMonthlyIdByPeriod,
+      periodKeyByMonthlyId,
+      todoRows,
+      noteRows
+    };
+  }
+
+  async function ensureChecklistMonthlyId(year, month) {
+    const mKey = getMonthKey(year, month);
+    if (monthlyIdByPeriod[mKey] != null) {
+      return monthlyIdByPeriod[mKey];
+    }
+    if (currentUserId == null) return null;
+
+    const db = getSupabaseDb();
+    const { data, error } = await db
+      .from("monthlies")
+      .insert({
+        user_id: currentUserId,
+        monthly_type: MONTHLY_TYPE_CHECKLIST,
+        month,
+        year
+      })
+      .select("monthly_id")
+      .single();
+
+    if (error) throw error;
+    if (data && data.monthly_id != null) {
+      monthlyIdByPeriod[mKey] = data.monthly_id;
+      return data.monthly_id;
+    }
+    return null;
+  }
+
+  async function createTodoRowInSupabase(year, month, payload) {
+    if (currentUserId == null) return null;
+    try {
+      const monthlyId = await ensureChecklistMonthlyId(year, month);
+      if (monthlyId == null) return null;
+
+      const db = getSupabaseDb();
+      const { data, error } = await db
+        .from("todos")
+        .insert({
+          daily_id: null,
+          monthly_id: monthlyId,
+          title: payload.title,
+          is_done: Boolean(payload.is_done),
+          is_top3: Boolean(payload.is_top3),
+          rank_top3: payload.rank_top3 ?? null,
+          is_goal: Boolean(payload.is_goal)
+        })
+        .select("todo_id")
+        .single();
+
+      if (error) throw error;
+      return data ? data.todo_id : null;
+    } catch (err) {
+      console.error("[Checklist] Không thể thêm todo lên Supabase:", err);
+      return null;
+    }
+  }
+
+  async function updateTodoRowInSupabase(todoId, fields) {
+    if (currentUserId == null || todoId == null) return;
+    try {
+      const db = getSupabaseDb();
+      const { error } = await db
+        .from("todos")
+        .update(fields)
+        .eq("todo_id", todoId);
+
+      if (error) throw error;
+    } catch (err) {
+      console.error("[Checklist] Không thể cập nhật todo trên Supabase:", err);
+    }
+  }
+
+  async function deleteTodoRowsInSupabase(todoIds) {
+    const validIds = (Array.isArray(todoIds) ? todoIds : [todoIds]).filter((id) => id != null);
+    if (currentUserId == null || validIds.length === 0) return;
+    try {
+      const db = getSupabaseDb();
+      const { error } = await db
+        .from("todos")
+        .delete()
+        .in("todo_id", validIds);
+
+      if (error) throw error;
+    } catch (err) {
+      console.error("[Checklist] Không thể xóa todo trên Supabase:", err);
+    }
+  }
+
+  async function syncPrioritySlotToSupabase(year, month, idx, slot) {
+    if (currentUserId == null || !slot) return;
+    const trimmed = (slot.text || "").trim();
+
+    if (slot.todoId != null) {
+      if (!trimmed) {
+        const oldId = slot.todoId;
+        slot.todoId = null;
+        saveState();
+        await deleteTodoRowsInSupabase(oldId);
+      } else {
+        await updateTodoRowInSupabase(slot.todoId, {
+          title: trimmed,
+          is_done: Boolean(slot.done),
+          is_top3: true,
+          rank_top3: idx + 1,
+          is_goal: false
+        });
+      }
+    } else if (trimmed) {
+      const newTodoId = await createTodoRowInSupabase(year, month, {
+        title: trimmed,
+        is_done: Boolean(slot.done),
+        is_top3: true,
+        rank_top3: idx + 1,
+        is_goal: false
+      });
+      if (newTodoId != null) {
+        slot.todoId = newTodoId;
+        saveState();
+      }
+    }
+  }
+
+  async function syncMonthlyNoteToSupabase(year, month, monthData) {
+    if (currentUserId == null || !monthData) return;
+    const content = monthData.notes || "";
+    try {
+      const db = getSupabaseDb();
+      if (monthData.noteId != null) {
+        const { error } = await db
+          .from("notes")
+          .update({ content })
+          .eq("note_id", monthData.noteId);
+        if (error) throw error;
+      } else if (content.trim() !== "") {
+        const monthlyId = await ensureChecklistMonthlyId(year, month);
+        if (monthlyId == null) return;
+        const { data, error } = await db
+          .from("notes")
+          .insert({
+            daily_id: null,
+            monthly_id: monthlyId,
+            content
+          })
+          .select("note_id")
+          .single();
+        if (error) throw error;
+        if (data && data.note_id != null) {
+          monthData.noteId = data.note_id;
+          saveState();
+        }
+      }
+    } catch (err) {
+      console.error("[Checklist] Không thể đồng bộ note lên Supabase:", err);
+    }
+  }
+
+  function scheduleDebouncedSync(timerKey, fn, delayMs = 10000) {
+    if (itemSaveTimers.has(timerKey)) {
+      clearTimeout(itemSaveTimers.get(timerKey));
+    }
+    itemSaveTimers.set(
+      timerKey,
+      setTimeout(() => {
+        itemSaveTimers.delete(timerKey);
+        fn();
+      }, delayMs)
+    );
+  }
+
+  async function hydrateChecklistFromSupabase() {
+    try {
+      const result = await fetchChecklistDataFromSupabase();
+      monthlyIdByPeriod = result.monthlyIdByPeriod;
+
+      const nextMonths = {};
+      const ensureMonthBucket = (mKey) => {
+        if (!nextMonths[mKey]) {
+          nextMonths[mKey] = createEmptyMonthData();
+        }
+        return nextMonths[mKey];
+      };
+
+      Object.keys(monthlyIdByPeriod).forEach((mKey) => {
+        ensureMonthBucket(mKey);
+      });
+
+      result.todoRows.forEach((row) => {
+        const mKey = result.periodKeyByMonthlyId[row.monthly_id];
+        if (!mKey) return;
+        const bucket = ensureMonthBucket(mKey);
+
+        if (row.is_top3) {
+          let targetIdx =
+            row.rank_top3 != null && row.rank_top3 >= 1 && row.rank_top3 <= 3
+              ? row.rank_top3 - 1
+              : bucket.priorities.findIndex((p) => !p.text);
+          if (targetIdx < 0 || targetIdx > 2) targetIdx = 0;
+
+          bucket.priorities[targetIdx] = {
+            todoId: row.todo_id,
+            text: row.title || "",
+            done: Boolean(row.is_done)
+          };
+        } else if (row.is_goal) {
+          bucket.goals.push({
+            id: String(row.todo_id),
+            todoId: row.todo_id,
+            text: row.title || "",
+            done: Boolean(row.is_done)
+          });
+        } else {
+          bucket.todos.push({
+            id: String(row.todo_id),
+            todoId: row.todo_id,
+            text: row.title || "",
+            done: Boolean(row.is_done)
+          });
+        }
+      });
+
+      result.noteRows.forEach((row) => {
+        const mKey = result.periodKeyByMonthlyId[row.monthly_id];
+        if (!mKey) return;
+        const bucket = ensureMonthBucket(mKey);
+        bucket.noteId = row.note_id;
+        bucket.notes = row.content || "";
+      });
+
+      state = { months: nextMonths };
+      saveState();
+      renderAll();
+    } catch (err) {
+      console.error("[Checklist] Lỗi khi tải dữ liệu từ Supabase:", err);
+      showToast("Không thể tải dữ liệu từ Supabase, đang hiển thị dữ liệu cục bộ");
+    }
   }
 
   function escapeHtml(str) {
@@ -316,8 +672,8 @@
         data.todos.length === 0
           ? `Chưa có công việc nào trong tháng ${pad2(activeMonth)}.`
           : activeTodoFilter === "active"
-          ? "Tuyệt vời! Bạn đã hoàn thành hết các việc cần làm."
-          : "Chưa có công việc nào được đánh dấu hoàn thành.";
+            ? "Tuyệt vời! Bạn đã hoàn thành hết các việc cần làm."
+            : "Chưa có công việc nào được đánh dấu hoàn thành.";
       todosListEl.innerHTML = `<li class="checklist-empty-msg">${emptyLabel}</li>`;
       return;
     }
@@ -399,10 +755,12 @@
     if (!toggleBtn) return;
     const idx = parseInt(toggleBtn.dataset.togglePriority, 10);
     const data = getActiveMonthData();
-    if (!data.priorities[idx]) return;
+    const slot = data.priorities[idx];
+    if (!slot) return;
 
-    data.priorities[idx].done = !data.priorities[idx].done;
+    slot.done = !slot.done;
     saveState();
+    syncPrioritySlotToSupabase(activeYear, activeMonth, idx, slot);
     renderPriorities();
     updateCounters();
   });
@@ -411,12 +769,18 @@
     const input = e.target.closest("[data-priority-input]");
     if (!input) return;
     const idx = parseInt(input.dataset.priorityInput, 10);
+    const y = activeYear;
+    const m = activeMonth;
     const data = getActiveMonthData();
-    if (!data.priorities[idx]) return;
+    const slot = data.priorities[idx];
+    if (!slot) return;
 
-    data.priorities[idx].text = input.value;
+    slot.text = input.value;
     saveState();
     updateCounters();
+    scheduleDebouncedSync(`priority-${y}-${m}-${idx}`, () => {
+      syncPrioritySlotToSupabase(y, m, idx, slot);
+    });
   });
 
   // ---------------------------------------------------------
@@ -429,17 +793,36 @@
       newGoalInput.focus();
       return;
     }
+    const y = activeYear;
+    const m = activeMonth;
     const data = getActiveMonthData();
-    data.goals.unshift({
+    const newGoal = {
       id: `g-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      todoId: null,
       text,
       done: false
-    });
+    };
+    data.goals.unshift(newGoal);
     saveState();
     newGoalInput.value = "";
     renderGoals();
     updateCounters();
     showToast("Đã thêm mục tiêu mới");
+
+    createTodoRowInSupabase(y, m, {
+      title: text,
+      is_done: false,
+      is_top3: false,
+      rank_top3: null,
+      is_goal: true
+    }).then((todoId) => {
+      if (todoId != null) {
+        newGoal.todoId = todoId;
+        newGoal.id = String(todoId);
+        saveState();
+        renderGoals();
+      }
+    });
   });
 
   goalsListEl?.addEventListener("click", (e) => {
@@ -451,6 +834,7 @@
       if (item) {
         item.done = !item.done;
         saveState();
+        updateTodoRowInSupabase(item.todoId, { is_done: item.done });
         renderGoals();
         updateCounters();
       }
@@ -461,6 +845,10 @@
     if (delBtn) {
       const id = delBtn.dataset.deleteGoal;
       const data = getActiveMonthData();
+      const target = data.goals.find((g) => g.id === id);
+      if (target && target.todoId != null) {
+        deleteTodoRowsInSupabase(target.todoId);
+      }
       data.goals = data.goals.filter((g) => g.id !== id);
       saveState();
       renderGoals();
@@ -478,6 +866,11 @@
     if (item) {
       item.text = input.value;
       saveState();
+      scheduleDebouncedSync(`goal-${id}`, () => {
+        if (item.todoId != null && item.text.trim()) {
+          updateTodoRowInSupabase(item.todoId, { title: item.text.trim() });
+        }
+      });
     }
   });
 
@@ -491,18 +884,37 @@
       newTodoInput.focus();
       return;
     }
+    const y = activeYear;
+    const m = activeMonth;
     const data = getActiveMonthData();
-    data.todos.unshift({
+    const newTodo = {
       id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      todoId: null,
       text,
       done: false
-    });
+    };
+    data.todos.unshift(newTodo);
     saveState();
     newTodoInput.value = "";
     if (activeTodoFilter === "done") activeTodoFilter = "all";
     renderTodos();
     updateCounters();
     showToast("Đã thêm công việc mới");
+
+    createTodoRowInSupabase(y, m, {
+      title: text,
+      is_done: false,
+      is_top3: false,
+      rank_top3: null,
+      is_goal: false
+    }).then((todoId) => {
+      if (todoId != null) {
+        newTodo.todoId = todoId;
+        newTodo.id = String(todoId);
+        saveState();
+        renderTodos();
+      }
+    });
   });
 
   todosListEl?.addEventListener("click", (e) => {
@@ -514,6 +926,7 @@
       if (item) {
         item.done = !item.done;
         saveState();
+        updateTodoRowInSupabase(item.todoId, { is_done: item.done });
         renderTodos();
         updateCounters();
       }
@@ -524,6 +937,10 @@
     if (delBtn) {
       const id = delBtn.dataset.deleteTodo;
       const data = getActiveMonthData();
+      const target = data.todos.find((t) => t.id === id);
+      if (target && target.todoId != null) {
+        deleteTodoRowsInSupabase(target.todoId);
+      }
       data.todos = data.todos.filter((t) => t.id !== id);
       saveState();
       renderTodos();
@@ -541,6 +958,11 @@
     if (item) {
       item.text = input.value;
       saveState();
+      scheduleDebouncedSync(`todo-${id}`, () => {
+        if (item.todoId != null && item.text.trim()) {
+          updateTodoRowInSupabase(item.todoId, { title: item.text.trim() });
+        }
+      });
     }
   });
 
@@ -553,8 +975,13 @@
 
   clearDoneTodosBtn?.addEventListener("click", () => {
     const data = getActiveMonthData();
-    const removed = data.todos.filter((t) => t.done).length;
+    const doneItems = data.todos.filter((t) => t.done);
+    const removed = doneItems.length;
     if (removed === 0) return;
+    const doneTodoIds = doneItems.map((t) => t.todoId).filter((id) => id != null);
+    if (doneTodoIds.length > 0) {
+      deleteTodoRowsInSupabase(doneTodoIds);
+    }
     data.todos = data.todos.filter((t) => !t.done);
     saveState();
     renderTodos();
@@ -566,16 +993,19 @@
   // Monthly Notes Auto-save
   // ---------------------------------------------------------
   monthlyNotesInput?.addEventListener("input", () => {
+    const y = activeYear;
+    const m = activeMonth;
     const data = getActiveMonthData();
     data.notes = monthlyNotesInput.value;
     notesCharCount.textContent = `${data.notes.length} ký tự`;
     notesSavedPill.textContent = "Đang lưu...";
 
     clearTimeout(notesSaveTimer);
-    notesSaveTimer = setTimeout(() => {
+    notesSaveTimer = setTimeout(async () => {
       saveState();
+      await syncMonthlyNoteToSupabase(y, m, data);
       notesSavedPill.textContent = "Đã lưu ✓";
-    }, 350);
+    }, 15000);
   });
 
   // ---------------------------------------------------------
@@ -603,7 +1033,8 @@
   });
 
   // ---------------------------------------------------------
-  // Initial Render
+  // Initial Render & Load from Supabase
   // ---------------------------------------------------------
   renderAll();
+  hydrateChecklistFromSupabase();
 })();

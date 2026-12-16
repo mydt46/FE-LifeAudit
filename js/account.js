@@ -100,6 +100,7 @@
   };
 
   const DEFAULT_STATE = {
+    userId: null,
     displayName: "Mỹ Đào Thị",
     bio: "Mỗi ngày tiến bộ thêm 1% ✨",
     avatarType: "preset",
@@ -112,6 +113,7 @@
     reminders: [
       {
         id: "rem-1",
+        reminderId: null,
         title: "Đánh giá mục tiêu & tài chính quý",
         date: "2027-03-31",
         label: "quarterly",
@@ -119,6 +121,7 @@
       },
       {
         id: "rem-2",
+        reminderId: null,
         title: "Khám sức khỏe tổng quát định kỳ",
         date: "2027-06-15",
         label: "semi-annual",
@@ -126,6 +129,7 @@
       },
       {
         id: "rem-3",
+        reminderId: null,
         title: "Gia hạn bảo hiểm & tổng kết năm",
         date: "2027-12-20",
         label: "annual",
@@ -134,6 +138,216 @@
     ],
     email: "mydaothi@lifeaudit.app"
   };
+
+  const TARGET_DB_COLUMN = {
+    personal: "life_goal",
+    work: "work_goal",
+    family: "family_goal"
+  };
+
+  // ---------------------------------------------------------
+  // Supabase Data Layer (connect via js/config/env.js)
+  // ---------------------------------------------------------
+  function getSupabaseDb() {
+    const env = window.TODO_ENV;
+    if (!env || !env.supabase) {
+      throw new Error("Supabase client (window.TODO_ENV) chưa được khởi tạo.");
+    }
+    const schema = env.schema || "public";
+    return typeof env.supabase.schema === "function"
+      ? env.supabase.schema(schema)
+      : env.supabase;
+  }
+
+  function normalizeSvg(svg) {
+    return String(svg || "").replace(/\s+/g, " ").trim();
+  }
+
+  function parseAvatarFromDb(rawAvatar) {
+    const trimmed = String(rawAvatar || "").trim();
+    if (!trimmed) {
+      return { avatarType: "preset", avatarValue: "bunny" };
+    }
+
+    if (trimmed.startsWith("<svg")) {
+      const normalized = normalizeSvg(trimmed);
+      const matchedPreset = PRESET_AVATARS.find((a) => normalizeSvg(a.svg) === normalized);
+      if (matchedPreset) {
+        return { avatarType: "preset", avatarValue: matchedPreset.id };
+      }
+      return { avatarType: "svg", avatarValue: trimmed };
+    }
+
+    if (
+      trimmed.startsWith("data:image/") ||
+      trimmed.startsWith("http://") ||
+      trimmed.startsWith("https://") ||
+      trimmed.startsWith("/")
+    ) {
+      return { avatarType: "upload", avatarValue: trimmed };
+    }
+
+    const byId = PRESET_AVATARS.find((a) => a.id === trimmed);
+    if (byId) {
+      return { avatarType: "preset", avatarValue: byId.id };
+    }
+
+    return { avatarType: "preset", avatarValue: "bunny" };
+  }
+
+  function getAvatarForDb() {
+    if (state.avatarType === "upload" || state.avatarType === "svg") {
+      return state.avatarValue || "";
+    }
+    const preset = PRESET_AVATARS.find((a) => a.id === state.avatarValue) || PRESET_AVATARS[0];
+    return preset.svg;
+  }
+
+  function normalizeReminderType(type) {
+    const val = String(type || "").trim().toLowerCase();
+    if (val === "quarterly" || val === "semi-annual" || val === "annual") {
+      return val;
+    }
+    return "quarterly";
+  }
+
+  function toDbReminderType(label) {
+    return (REMINDER_LABELS[label] || REMINDER_LABELS.quarterly).text;
+  }
+
+  function toLocalDateInputValue(dbTimestamp) {
+    if (!dbTimestamp) return "";
+    const str = String(dbTimestamp).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const d = new Date(str);
+    if (Number.isNaN(d.getTime())) return str.slice(0, 10);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function toDbReminderTimestamp(dateStr) {
+    if (!dateStr) return null;
+    const parts = String(dateStr).split("-").map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return dateStr;
+    const [y, m, d] = parts;
+    return new Date(y, m - 1, d, 9, 0, 0).toISOString();
+  }
+
+  async function fetchAccountDataFromSupabase() {
+    const db = getSupabaseDb();
+    const params = new URLSearchParams(window.location.search);
+    const userIdParam = params.get("user_id");
+    const emailParam = params.get("email");
+
+    let accountQuery = db
+      .from("accounts")
+      .select("user_id, email, full_name, quote, avatar, life_goal, work_goal, family_goal, created_at");
+
+    if (userIdParam && !Number.isNaN(Number(userIdParam))) {
+      accountQuery = accountQuery.eq("user_id", Number(userIdParam));
+    } else if (emailParam) {
+      accountQuery = accountQuery.eq("email", emailParam.trim());
+    } else {
+      accountQuery = accountQuery.order("user_id", { ascending: true }).limit(1);
+    }
+
+    const { data: accountRow, error: accountError } = await accountQuery.maybeSingle();
+    if (accountError) {
+      throw accountError;
+    }
+    if (!accountRow) {
+      return null;
+    }
+
+    const { data: reminderRows, error: remindersError } = await db
+      .from("reminders")
+      .select("reminder_id, user_id, title, type, reminder_date, is_read, created_at")
+      .eq("user_id", accountRow.user_id)
+      .order("reminder_date", { ascending: true });
+
+    if (remindersError) {
+      throw remindersError;
+    }
+
+    return {
+      account: accountRow,
+      reminders: Array.isArray(reminderRows) ? reminderRows : []
+    };
+  }
+
+  async function syncAccountUpdateToSupabase(fields) {
+    if (state.userId == null) return;
+    try {
+      const db = getSupabaseDb();
+      const { error } = await db
+        .from("accounts")
+        .update(fields)
+        .eq("user_id", state.userId);
+      if (error) throw error;
+    } catch (err) {
+      console.error("[Account] Không thể cập nhật bảng accounts trên Supabase:", err);
+    }
+  }
+
+  async function createReminderInSupabase(rem) {
+    if (state.userId == null) return null;
+    try {
+      const db = getSupabaseDb();
+      const { data, error } = await db
+        .from("reminders")
+        .insert({
+          user_id: state.userId,
+          title: rem.title,
+          type: toDbReminderType(rem.label),
+          reminder_date: toDbReminderTimestamp(rem.date),
+          is_read: Boolean(rem.read)
+        })
+        .select("reminder_id")
+        .single();
+      if (error) throw error;
+      return data ? data.reminder_id : null;
+    } catch (err) {
+      console.error("[Account] Không thể thêm reminder lên Supabase:", err);
+      return null;
+    }
+  }
+
+  async function updateReminderInSupabase(rem) {
+    if (state.userId == null || rem.reminderId == null) return;
+    try {
+      const db = getSupabaseDb();
+      const { error } = await db
+        .from("reminders")
+        .update({
+          title: rem.title,
+          type: toDbReminderType(rem.label),
+          reminder_date: toDbReminderTimestamp(rem.date),
+          is_read: Boolean(rem.read)
+        })
+        .eq("reminder_id", rem.reminderId)
+        .eq("user_id", state.userId);
+      if (error) throw error;
+    } catch (err) {
+      console.error("[Account] Không thể cập nhật reminder trên Supabase:", err);
+    }
+  }
+
+  async function deleteReminderInSupabase(reminderId) {
+    if (state.userId == null || reminderId == null) return;
+    try {
+      const db = getSupabaseDb();
+      const { error } = await db
+        .from("reminders")
+        .delete()
+        .eq("reminder_id", reminderId)
+        .eq("user_id", state.userId);
+      if (error) throw error;
+    } catch (err) {
+      console.error("[Account] Không thể xóa reminder trên Supabase:", err);
+    }
+  }
 
   let state = loadState();
   let activeReminderFilter = "all";
@@ -298,7 +512,9 @@
 
   function renderAvatar() {
     if (state.avatarType === "upload" && state.avatarValue) {
-      avatarDisplay.innerHTML = `<img src="${state.avatarValue}" alt="Ảnh đại diện của ${escapeHtml(state.displayName)}" />`;
+      avatarDisplay.innerHTML = `<img src="${escapeHtml(state.avatarValue)}" alt="Ảnh đại diện của ${escapeHtml(state.displayName)}" />`;
+    } else if (state.avatarType === "svg" && state.avatarValue) {
+      avatarDisplay.innerHTML = state.avatarValue;
     } else {
       const preset = PRESET_AVATARS.find((a) => a.id === state.avatarValue) || PRESET_AVATARS[0];
       avatarDisplay.innerHTML = preset.svg;
@@ -319,6 +535,7 @@
         state.avatarType = "preset";
         state.avatarValue = item.id;
         saveState();
+        syncAccountUpdateToSupabase({ avatar: getAvatarForDb() });
         renderAvatar();
         renderPresetGrid();
         showToast(`Đã đổi ảnh đại diện thành ${item.label}`);
@@ -347,6 +564,7 @@
       state.avatarType = "upload";
       state.avatarValue = String(reader.result);
       saveState();
+      syncAccountUpdateToSupabase({ avatar: getAvatarForDb() });
       renderAvatar();
       renderPresetGrid();
       avatarModal.hidden = true;
@@ -361,6 +579,7 @@
     saveNameTimer = setTimeout(() => {
       state.displayName = displayNameInput.value.trim() || "Bạn";
       saveState();
+      syncAccountUpdateToSupabase({ full_name: state.displayName });
       nameSavedBadge.classList.add("visible");
       setTimeout(() => nameSavedBadge.classList.remove("visible"), 1500);
     }, 400);
@@ -372,6 +591,7 @@
     saveBioTimer = setTimeout(() => {
       state.bio = profileBioInput.value.trim();
       saveState();
+      syncAccountUpdateToSupabase({ quote: state.bio });
       bioSavedBadge.classList.add("visible");
       setTimeout(() => bioSavedBadge.classList.remove("visible"), 1500);
     }, 400);
@@ -419,6 +639,10 @@
     }
     state.targets[editingTargetKey] = val;
     saveState();
+    const dbCol = TARGET_DB_COLUMN[editingTargetKey];
+    if (dbCol) {
+      syncAccountUpdateToSupabase({ [dbCol]: val });
+    }
     renderTargets();
     targetEditModal.hidden = true;
     showToast(`Đã cập nhật mục tiêu ${TARGET_META[editingTargetKey].label}`);
@@ -552,6 +776,7 @@
       if (rem) {
         rem.read = draftReminderRead;
         saveState();
+        updateReminderInSupabase(rem);
         renderReminders();
         showToast(rem.read ? `Đã đánh dấu đã đọc "${rem.title}"` : `Đã chuyển về chưa đọc "${rem.title}"`);
       }
@@ -560,7 +785,7 @@
 
   addReminderBtn?.addEventListener("click", openAddReminderModal);
 
-  reminderForm?.addEventListener("submit", (e) => {
+  reminderForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const title = reminderTitleInput.value.trim();
     const date = reminderDateInput.value;
@@ -578,17 +803,29 @@
         rem.date = date;
         rem.label = label;
         rem.read = draftReminderRead;
+        updateReminderInSupabase(rem);
       }
       showToast(`Đã cập nhật nhắc nhở "${title}"`);
     } else {
-      state.reminders.push({
+      const newRem = {
         id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        reminderId: null,
         title,
         date,
         label,
         read: draftReminderRead
-      });
+      };
+      state.reminders.push(newRem);
       showToast(`Đã thêm nhắc nhở "${title}"`);
+
+      createReminderInSupabase(newRem).then((insertedId) => {
+        if (insertedId != null) {
+          newRem.reminderId = insertedId;
+          newRem.id = String(insertedId);
+          saveState();
+          renderReminders();
+        }
+      });
     }
 
     saveState();
@@ -621,6 +858,9 @@
         }, 3200);
       } else {
         clearPendingDeleteReminder();
+        if (rem.reminderId != null) {
+          deleteReminderInSupabase(rem.reminderId);
+        }
         state.reminders = state.reminders.filter((r) => r.id !== id);
         saveState();
         renderReminders();
@@ -660,6 +900,7 @@
     }
     state.email = email;
     saveState();
+    syncAccountUpdateToSupabase({ email: state.email });
     showToast(`Đã cập nhật email: ${email}`);
   }
 
@@ -764,9 +1005,59 @@
   });
 
   // ---------------------------------------------------------
-  // Initial Render
+  // Initial Render & Load from Supabase
   // ---------------------------------------------------------
-  renderAvatar();
-  renderTargets();
-  renderReminders();
+  function renderAll() {
+    displayNameInput.value = state.displayName;
+    profileBioInput.value = state.bio;
+    accountEmailInput.value = state.email;
+    renderAvatar();
+    renderTargets();
+    renderReminders();
+  }
+
+  async function hydrateAccountFromSupabase() {
+    try {
+      const result = await fetchAccountDataFromSupabase();
+      if (!result || !result.account) {
+        console.warn("[Account] Không tìm thấy bản ghi nào trong bảng public.accounts.");
+        return;
+      }
+
+      const { account, reminders } = result;
+      const parsedAvatar = parseAvatarFromDb(account.avatar);
+
+      state = {
+        ...state,
+        userId: account.user_id,
+        email: account.email || "",
+        displayName: account.full_name || "",
+        bio: account.quote || "",
+        avatarType: parsedAvatar.avatarType,
+        avatarValue: parsedAvatar.avatarValue,
+        targets: {
+          personal: account.life_goal || "",
+          work: account.work_goal || "",
+          family: account.family_goal || ""
+        },
+        reminders: reminders.map((row) => ({
+          id: String(row.reminder_id),
+          reminderId: row.reminder_id,
+          title: row.title || "",
+          date: toLocalDateInputValue(row.reminder_date),
+          label: normalizeReminderType(row.type),
+          read: Boolean(row.is_read)
+        }))
+      };
+
+      saveState();
+      renderAll();
+    } catch (err) {
+      console.error("[Account] Lỗi khi tải dữ liệu từ Supabase:", err);
+      showToast("Không thể tải dữ liệu từ Supabase, đang hiển thị dữ liệu cục bộ");
+    }
+  }
+
+  renderAll();
+  hydrateAccountFromSupabase();
 })();

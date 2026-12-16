@@ -5,6 +5,7 @@
 (() => {
   const TARGET_YEAR = 2027;
   const TRACKING_STORAGE_KEY = "life_audit_tracking_2027_v1";
+  const ACCOUNT_STORAGE_KEY = "life_audit_account_v1";
   const SETTINGS_STORAGE_KEY = "life_audit_settings_v1";
 
   const WEEKDAYS_VI = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -26,6 +27,235 @@
   let selectedNoteDay = 1;
   let toastTimer = null;
   let state = loadState();
+  let currentUserId = null;
+  let trackingIdByMonth = {}; // { [monthNum]: tracking_id }
+  let checkinIdByDateKey = {}; // { ["YYYY-MM-DD"]: checkin_id }
+
+  // ---------------------------------------------------------
+  // Supabase Data Layer (connect via js/config/env.js)
+  // ---------------------------------------------------------
+  function getSupabaseDb() {
+    const env = window.TODO_ENV;
+    if (!env || !env.supabase) {
+      throw new Error("Supabase client (window.TODO_ENV) chưa được khởi tạo.");
+    }
+    const schema = env.schema || "public";
+    return typeof env.supabase.schema === "function"
+      ? env.supabase.schema(schema)
+      : env.supabase;
+  }
+
+  function toLocalDateKey(dbTimestamp) {
+    if (!dbTimestamp) return null;
+    const str = String(dbTimestamp).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const d = new Date(str);
+    if (Number.isNaN(d.getTime())) return null;
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  function toDbCheckinTimestamp(year, monthNum, dayNum) {
+    return new Date(year, monthNum - 1, dayNum, 7, 30, 0).toISOString();
+  }
+
+  async function resolveCurrentUserId(db) {
+    const params = new URLSearchParams(window.location.search);
+    const userIdParam = params.get("user_id");
+    if (userIdParam && !Number.isNaN(Number(userIdParam))) {
+      return Number(userIdParam);
+    }
+
+    try {
+      const accRaw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
+      if (accRaw) {
+        const parsed = JSON.parse(accRaw);
+        if (parsed && parsed.userId != null && !Number.isNaN(Number(parsed.userId))) {
+          return Number(parsed.userId);
+        }
+      }
+    } catch (_) {
+      // Ignore storage errors
+    }
+
+    const { data: accountRow, error } = await db
+      .from("accounts")
+      .select("user_id")
+      .order("user_id", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (!error && accountRow && accountRow.user_id != null) {
+      return Number(accountRow.user_id);
+    }
+
+    return 1;
+  }
+
+  async function fetchCountdownDataFromSupabase() {
+    const db = getSupabaseDb();
+    const userId = await resolveCurrentUserId(db);
+    currentUserId = userId;
+
+    const { data: trackingRows, error: trackingsError } = await db
+      .from("trackings")
+      .select("tracking_id, user_id, month, year, created_at")
+      .eq("user_id", userId)
+      .eq("year", TARGET_YEAR)
+      .order("month", { ascending: true });
+
+    if (trackingsError) {
+      throw trackingsError;
+    }
+
+    const trackings = Array.isArray(trackingRows) ? trackingRows : [];
+    const nextTrackingMap = {};
+    trackings.forEach((row) => {
+      if (row.month >= 1 && row.month <= 12) {
+        nextTrackingMap[row.month] = row.tracking_id;
+      }
+    });
+
+    const trackingIds = trackings.map((r) => r.tracking_id);
+    let checkins = [];
+
+    if (trackingIds.length > 0) {
+      const { data: checkinRows, error: checkinsError } = await db
+        .from("checkin_trackings")
+        .select("checkin_id, tracking_id, checkin_date_time, is_checkin, quick_note, created_at")
+        .in("tracking_id", trackingIds)
+        .order("checkin_date_time", { ascending: true })
+        .order("checkin_id", { ascending: true });
+
+      if (checkinsError) {
+        throw checkinsError;
+      }
+      checkins = Array.isArray(checkinRows) ? checkinRows : [];
+    }
+
+    return {
+      userId,
+      trackingMap: nextTrackingMap,
+      checkins
+    };
+  }
+
+  async function ensureTrackingIdForMonth(monthNum) {
+    if (trackingIdByMonth[monthNum] != null) {
+      return trackingIdByMonth[monthNum];
+    }
+    if (currentUserId == null) return null;
+
+    const db = getSupabaseDb();
+    const { data, error } = await db
+      .from("trackings")
+      .insert({
+        user_id: currentUserId,
+        month: monthNum,
+        year: TARGET_YEAR
+      })
+      .select("tracking_id")
+      .single();
+
+    if (error) throw error;
+    if (data && data.tracking_id != null) {
+      trackingIdByMonth[monthNum] = data.tracking_id;
+      return data.tracking_id;
+    }
+    return null;
+  }
+
+  async function syncCheckinDayToSupabase(monthNum, dayNum) {
+    if (currentUserId == null) return;
+    const key = getDateKey(monthNum, dayNum);
+    const isCheckin = Boolean(state.checked[key]);
+    const quickNote = (state.notes[key] || "").trim();
+    const existingCheckinId = checkinIdByDateKey[key];
+
+    try {
+      const db = getSupabaseDb();
+      if (existingCheckinId != null) {
+        if (!isCheckin && !quickNote) {
+          const { error } = await db
+            .from("checkin_trackings")
+            .delete()
+            .eq("checkin_id", existingCheckinId);
+          if (error) throw error;
+          delete checkinIdByDateKey[key];
+        } else {
+          const { error } = await db
+            .from("checkin_trackings")
+            .update({
+              is_checkin: isCheckin,
+              quick_note: quickNote || null
+            })
+            .eq("checkin_id", existingCheckinId);
+          if (error) throw error;
+        }
+      } else if (isCheckin || quickNote) {
+        const trackingId = await ensureTrackingIdForMonth(monthNum);
+        if (trackingId == null) return;
+        const { data, error } = await db
+          .from("checkin_trackings")
+          .insert({
+            tracking_id: trackingId,
+            checkin_date_time: toDbCheckinTimestamp(TARGET_YEAR, monthNum, dayNum),
+            is_checkin: isCheckin,
+            quick_note: quickNote || null
+          })
+          .select("checkin_id")
+          .single();
+        if (error) throw error;
+        if (data && data.checkin_id != null) {
+          checkinIdByDateKey[key] = data.checkin_id;
+        }
+      }
+    } catch (err) {
+      console.error(`[Countdown] Không thể đồng bộ ngày ${key} lên Supabase:`, err);
+    }
+  }
+
+  async function hydrateCountdownFromSupabase() {
+    try {
+      const result = await fetchCountdownDataFromSupabase();
+      trackingIdByMonth = result.trackingMap;
+
+      const nextChecked = {};
+      const nextNotes = {};
+      const nextCheckinIds = {};
+
+      result.checkins.forEach((row) => {
+        const dateKey = toLocalDateKey(row.checkin_date_time);
+        if (!dateKey || !dateKey.startsWith(`${TARGET_YEAR}-`)) return;
+
+        nextCheckinIds[dateKey] = row.checkin_id;
+
+        if (row.is_checkin) {
+          nextChecked[dateKey] = true;
+        } else {
+          delete nextChecked[dateKey];
+        }
+
+        const noteText = typeof row.quick_note === "string" ? row.quick_note.trim() : "";
+        if (noteText) {
+          nextNotes[dateKey] = noteText;
+        } else {
+          delete nextNotes[dateKey];
+        }
+      });
+
+      checkinIdByDateKey = nextCheckinIds;
+      state = {
+        checked: nextChecked,
+        notes: nextNotes
+      };
+
+      saveState();
+      render();
+    } catch (err) {
+      console.error("[Countdown] Lỗi khi tải dữ liệu từ Supabase:", err);
+      showToast("Không thể tải dữ liệu từ Supabase, đang hiển thị dữ liệu cục bộ");
+    }
+  }
 
   function loadState() {
     try {
@@ -393,7 +623,8 @@
     const dayOptionsHtml = Array.from({ length: monthObj.days }, (_, i) => {
       const d = i + 1;
       const selected = d === selectedNoteDay ? "selected" : "";
-      return `<option value="${d}" ${selected}>${formatDisplayDate(monthObj.num, d)}</option>`;
+      const hasNote = Boolean(state.notes[getDateKey(monthObj.num, d)]?.trim());
+      return `<option value="${d}" ${selected}>${formatDisplayDate(monthObj.num, d)}${hasNote ? " •" : ""}</option>`;
     }).join("");
 
     const currentNoteKey = getDateKey(monthObj.num, selectedNoteDay);
@@ -507,6 +738,7 @@
         showToast(`Đã xóa ghi chú ngày ${pad2(selectedNoteDay)}/${pad2(monthObj.num)}`);
       }
       saveState();
+      syncCheckinDayToSupabase(monthObj.num, selectedNoteDay);
       render();
     }
 
@@ -559,6 +791,7 @@
       }
       selectedNoteDay = dayNum;
       saveState();
+      syncCheckinDayToSupabase(monthNum, dayNum);
       render();
       const status = state.checked[key] ? "Đã hoàn thành" : "Bỏ đánh dấu";
       showToast(`${status}: ${pad2(dayNum)}/${pad2(monthNum)}/${TARGET_YEAR}`);
@@ -596,6 +829,7 @@
           state.checked[key] = true;
           selectedNoteDay = d;
           saveState();
+          syncCheckinDayToSupabase(m.num, d);
           render();
           showToast(`Đã đánh dấu ngày ${pad2(d)}/${pad2(m.num)}/${TARGET_YEAR}`);
           return;
@@ -612,16 +846,21 @@
         : MONTHS.filter((m) => m.code === periodCode);
 
     let cleared = 0;
+    const clearedDays = [];
     for (const m of targetMonths) {
       for (let d = 1; d <= m.days; d++) {
         const key = getDateKey(m.num, d);
         if (state.checked[key]) {
           delete state.checked[key];
+          clearedDays.push({ monthNum: m.num, dayNum: d });
           cleared++;
         }
       }
     }
     saveState();
+    clearedDays.forEach(({ monthNum, dayNum }) => {
+      syncCheckinDayToSupabase(monthNum, dayNum);
+    });
     render();
     showToast(cleared > 0 ? `Đã đặt lại ${cleared} ngày của ${periodCode}` : `${periodCode} chưa có ngày nào được đánh dấu`);
   }
@@ -673,8 +912,9 @@
   });
 
   // ---------------------------------------------------------
-  // Initial Render & 1-Second Live Countdown Tick
+  // Initial Render, Load from Supabase & 1-Second Live Countdown Tick
   // ---------------------------------------------------------
   render();
+  hydrateCountdownFromSupabase();
   setInterval(updateLiveClocks, 1000);
 })();

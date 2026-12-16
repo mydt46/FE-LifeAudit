@@ -186,19 +186,59 @@
         </svg>
 
         <div class="hero-greeting-row">
-          <h1 class="hero-greeting" id="heroGreeting">Chào Mỹ Đào Thị,</h1>
-          <span class="hero-motto" id="heroMotto">Mỗi ngày tiến bộ thêm 1% ✨</span>
+          <div class="hero-greeting-text">
+            <h1 class="hero-greeting" id="heroGreeting">Chào Mỹ Đào Thị,</h1>
+            <span class="hero-motto" id="heroMotto">Mỗi ngày tiến bộ thêm 1% ✨</span>
+          </div>
+
+          <!-- Calendar Switcher for viewing past checked-in days -->
+          <div class="home-calendar-switcher" id="homeCalendarSwitcher">
+            <button type="button" class="cal-nav-btn" id="prevDayBtn" title="Ngày trước" aria-label="Xem ngày trước">‹</button>
+            <button type="button" class="cal-picker-btn" id="calendarPickerBtn" aria-haspopup="dialog" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="3" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <span id="calendarPickerLabel">Hôm nay</span>
+              <svg class="cal-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <button type="button" class="cal-nav-btn" id="nextDayBtn" title="Ngày sau" aria-label="Xem ngày sau">›</button>
+            <button type="button" class="cal-today-btn" id="goTodayBtn" hidden>Hôm nay</button>
+
+            <!-- Calendar Dropdown Popover -->
+            <div class="home-calendar-popover" id="homeCalendarPopover" role="dialog" aria-label="Chọn ngày xem lịch sử" hidden>
+              <div class="cal-pop-header">
+                <button type="button" class="cal-pop-nav" id="calPopPrevMonth" aria-label="Tháng trước">‹</button>
+                <strong class="cal-pop-title" id="calPopMonthTitle">Tháng 12, 2026</strong>
+                <button type="button" class="cal-pop-nav" id="calPopNextMonth" aria-label="Tháng sau">›</button>
+              </div>
+              <div class="cal-pop-weekdays" aria-hidden="true">
+                <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+              </div>
+              <div class="cal-pop-grid" id="calPopDaysGrid"></div>
+              <div class="cal-pop-footer">
+                <span class="cal-pop-legend"><i class="cal-dot-sample"></i>Đã điểm danh</span>
+                <button type="button" class="cal-pop-today-link" id="calPopTodayBtn">Về hôm nay</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="hero-checkin-bar">
           <!-- Mini Calendar Date Card -->
-          <div class="mini-date-card" aria-label="Ngày hôm nay">
+          <button type="button" class="mini-date-card" id="miniDateCardBtn" aria-label="Mở lịch chọn ngày">
             <span class="mini-date-month" id="heroDateMonth">Tháng 12</span>
             <div class="mini-date-body">
               <strong id="heroDateDay">15</strong>
               <span id="heroDateWeekday">Thứ Ba</span>
             </div>
-          </div>
+          </button>
 
           <!-- White Weekly Check-in Pill -->
           <div class="weekly-checkin-strip">
@@ -438,7 +478,9 @@
   <!-- Toast Notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config/env.js"></script>
+  <script src="js/script.js"></script>
 </body>
 
 </html>
