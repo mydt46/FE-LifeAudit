@@ -85,6 +85,8 @@ function cloneDefaultSchedules(defaultSchedules) {
     defaultSchedules.map((row, idx) => ({
       id: `tpl-${row.templateScheduleId ?? idx}`,
       scheduleId: null,
+      templateScheduleId: row.templateScheduleId ?? null,
+      defaultEntry: row,
       dailyId: null,
       isTemplate: true,
       startTime: row.startTime,
@@ -161,7 +163,28 @@ function mapDbSchedules(scheduleRows) {
       id: String(row.schedule_id),
       scheduleId: row.schedule_id,
       dailyId: row.daily_id,
+      monthlyId: null,
       isTemplate: false,
+      isMonthlyPlanner: false,
+      startTime: formatDbTimeToHHMM(row.start_time),
+      endTime: formatDbTimeToHHMM(row.end_time),
+      plan: row.plan || "",
+      sub: row.sub_plan || "",
+      isDone: Boolean(row.is_done),
+      label: row.label || null,
+    }))
+  );
+}
+
+function mapMonthlyPlannerSchedules(scheduleRows) {
+  return sortScheduleList(
+    scheduleRows.map((row) => ({
+      id: `mp-${row.schedule_id}`,
+      scheduleId: row.schedule_id,
+      dailyId: null,
+      monthlyId: row.monthly_id,
+      isTemplate: false,
+      isMonthlyPlanner: true,
       startTime: formatDbTimeToHHMM(row.start_time),
       endTime: formatDbTimeToHHMM(row.end_time),
       plan: row.plan || "",
@@ -327,6 +350,8 @@ function collectHomeDom() {
     schedulePlanInput: byId("schedulePlanInput"),
     scheduleSubInput: byId("scheduleSubInput"),
     deleteScheduleRowBtn: byId("deleteScheduleRowBtn"),
+    toggleScheduleDoneBtn: byId("toggleScheduleDoneBtn"),
+    toggleScheduleDoneText: byId("toggleScheduleDoneText"),
     homePrioritiesList: byId("homePrioritiesList"),
     homePrioritiesPill: byId("homePrioritiesPill"),
     homeAddTodoForm: byId("homeAddTodoForm"),
@@ -381,6 +406,7 @@ export function initHomePage() {
     reminderIndex: 0,
     notes: createEmptyTagNotes(),
     schedule: [],
+    monthlySchedules: [],
     daily: createEmptyDailyTodos(),
     editingNoteIdx: null,
     editingScheduleId: null,
@@ -554,8 +580,13 @@ export function initHomePage() {
       .join("");
   }
 
+  function getCombinedSchedules() {
+    return sortScheduleList([...state.schedule, ...state.monthlySchedules]);
+  }
+
   function renderSchedule() {
-    if (state.schedule.length === 0) {
+    const combined = getCombinedSchedules();
+    if (combined.length === 0) {
       dom.scheduleRowsEl.innerHTML = `
         <div class="schedule-row">
           <div class="schedule-cell-time">—</div>
@@ -565,18 +596,24 @@ export function initHomePage() {
       return;
     }
 
-    dom.scheduleRowsEl.innerHTML = state.schedule
-      .map(
-        (row) => `
-        <div class="schedule-row" data-schedule-id="${escapeHtml(row.id)}" title="Bấm để chỉnh sửa khung giờ">
+    dom.scheduleRowsEl.innerHTML = combined
+      .map((row) => {
+        const classes = ["schedule-row"];
+        if (row.isMonthlyPlanner) classes.push("is-monthly-planner");
+        if (row.isDone) classes.push("is-done");
+        const title = row.isMonthlyPlanner
+          ? "Lịch từ Monthly Planner · Bấm để chỉnh sửa"
+          : "Bấm để chỉnh sửa khung giờ";
+        return `
+        <div class="${classes.join(" ")}" data-schedule-id="${escapeHtml(row.id)}" title="${title}">
           <div class="schedule-cell-time">${escapeHtml(formatScheduleRange(row.startTime, row.endTime))}</div>
           <div class="schedule-cell-plan">
             <span class="schedule-plan-main">${escapeHtml(row.plan)}</span>
             ${row.sub ? `<span class="schedule-plan-sub">${escapeHtml(row.sub)}</span>` : ""}
           </div>
         </div>
-      `
-      )
+      `;
+      })
       .join("");
   }
 
@@ -667,6 +704,8 @@ export function initHomePage() {
     state.calViewMonth = pickedDt.getMonth() + 1;
 
     try {
+      const monthlySchedulesPromise = api.fetchMonthlyPlannerSchedulesByDate(dateKey);
+
       let dailyRow = state.dailyByDate[dateKey] || null;
       if (refreshDailyRow && state.currentUserId != null) {
         dailyRow = await api.fetchDailyByDate(state.currentUserId, dateKey);
@@ -677,14 +716,21 @@ export function initHomePage() {
 
       state.activeDaily = dailyRow;
       if (state.activeDaily) {
-        const contents = await api.fetchDailyContents(state.activeDaily.daily_id);
+        const [contents, monthlyRows] = await Promise.all([
+          api.fetchDailyContents(state.activeDaily.daily_id),
+          monthlySchedulesPromise,
+        ]);
         if (seq !== state.dayLoadSeq) return;
         state.notes = mapDbNotesToFiveSlots(contents.noteRows);
         state.schedule = mapDbSchedules(contents.scheduleRows);
+        state.monthlySchedules = mapMonthlyPlannerSchedules(monthlyRows);
         state.daily = mapDbTodos(contents.todoRows);
       } else {
+        const monthlyRows = await monthlySchedulesPromise;
+        if (seq !== state.dayLoadSeq) return;
         state.notes = createEmptyTagNotes();
         state.schedule = cloneDefaultSchedules(state.defaultSchedules);
+        state.monthlySchedules = mapMonthlyPlannerSchedules(monthlyRows);
         state.daily = createEmptyDailyTodos();
       }
     } catch (err) {
@@ -693,6 +739,7 @@ export function initHomePage() {
       state.activeDaily = state.dailyByDate[dateKey] || null;
       state.notes = createEmptyTagNotes();
       state.schedule = cloneDefaultSchedules(state.defaultSchedules);
+      state.monthlySchedules = [];
       state.daily = createEmptyDailyTodos();
     }
 
@@ -986,15 +1033,31 @@ export function initHomePage() {
     const endTime = dom.scheduleEndTimeInput.value;
     const plan = dom.schedulePlanInput.value.trim();
     const sub = dom.scheduleSubInput.value.trim();
+    const editingItem = state.editingScheduleId
+      ? getCombinedSchedules().find((r) => r.id === state.editingScheduleId)
+      : null;
+    const isMonthlyPlannerEdit = Boolean(editingItem?.isMonthlyPlanner);
 
-    if (!startTime || !endTime || !plan) {
-      showToast("Vui lòng chọn đầy đủ khung giờ và kế hoạch", TIMING_MS.TOAST_LONG);
-      return;
-    }
-    if (endTime <= startTime) {
-      showToast("Giờ kết thúc phải lớn hơn giờ bắt đầu", TIMING_MS.TOAST_LONG);
-      dom.scheduleEndTimeInput.focus();
-      return;
+    if (isMonthlyPlannerEdit) {
+      if (!plan) {
+        showToast("Vui lòng nhập kế hoạch", TIMING_MS.TOAST_LONG);
+        return;
+      }
+      if (startTime && endTime && endTime <= startTime) {
+        showToast("Giờ kết thúc phải lớn hơn giờ bắt đầu", TIMING_MS.TOAST_LONG);
+        dom.scheduleEndTimeInput.focus();
+        return;
+      }
+    } else {
+      if (!startTime || !endTime || !plan) {
+        showToast("Vui lòng chọn đầy đủ khung giờ và kế hoạch", TIMING_MS.TOAST_LONG);
+        return;
+      }
+      if (endTime <= startTime) {
+        showToast("Giờ kết thúc phải lớn hơn giờ bắt đầu", TIMING_MS.TOAST_LONG);
+        dom.scheduleEndTimeInput.focus();
+        return;
+      }
     }
 
     if (state.editingScheduleId) {
@@ -1004,53 +1067,75 @@ export function initHomePage() {
     }
 
     state.schedule = sortScheduleList(state.schedule);
+    state.monthlySchedules = sortScheduleList(state.monthlySchedules);
     renderSchedule();
     closeModal(dom.scheduleModal);
     state.editingScheduleId = null;
   }
 
   function updateExistingScheduleRow(startTime, endTime, plan, sub) {
-    const item = state.schedule.find((r) => r.id === state.editingScheduleId);
-    if (item) {
-      Object.assign(item, { startTime, endTime, plan, sub });
-      if (state.activeDaily && item.scheduleId != null && item.dailyId != null) {
-        api
-          .updateSchedule(
-            item.scheduleId,
-            {
-              start_time: toDbTime(item.startTime),
-              end_time: toDbTime(item.endTime),
-              plan: item.plan,
-              sub_plan: item.sub || null,
-              is_done: Boolean(item.isDone),
-            },
-            item.dailyId
-          )
-          .catch(() => { });
-      }
+    const monthlyItem = state.monthlySchedules.find((r) => r.id === state.editingScheduleId);
+    if (monthlyItem) {
+      Object.assign(monthlyItem, { startTime, endTime, plan, sub });
+      api
+        .updateMonthlyPlannerSchedule(monthlyItem.scheduleId, monthlyItem.monthlyId, {
+          start_time: toDbTime(startTime),
+          end_time: toDbTime(endTime),
+          plan,
+          sub_plan: sub || null,
+          is_done: Boolean(monthlyItem.isDone),
+        })
+        .catch(() => {});
+      showToast("Đã cập nhật lịch trình Planner!", TIMING_MS.TOAST_LONG);
+      return;
     }
-    showToast(
-      state.activeDaily ? "Đã cập nhật khung giờ!" : "Đã sửa tạm — bấm Điểm danh để lưu ngày này",
-      TIMING_MS.TOAST_LONG
-    );
+
+    const item = state.schedule.find((r) => r.id === state.editingScheduleId);
+    if (!item) return;
+
+    Object.assign(item, { startTime, endTime, plan, sub });
+    const fields = {
+      start_time: toDbTime(item.startTime),
+      end_time: toDbTime(item.endTime),
+      plan: item.plan,
+      sub_plan: item.sub || null,
+      is_done: Boolean(item.isDone),
+    };
+
+    if (state.activeDaily && item.scheduleId != null && item.dailyId != null) {
+      api.updateSchedule(item.scheduleId, fields, item.dailyId).catch(() => {});
+      showToast("Đã cập nhật khung giờ!", TIMING_MS.TOAST_LONG);
+      return;
+    }
+
+    if (item.isTemplate) {
+      if (item.defaultEntry) {
+        Object.assign(item.defaultEntry, { startTime, endTime, plan, sub });
+        state.defaultSchedules = sortScheduleList(state.defaultSchedules);
+      }
+      if (item.templateScheduleId != null) {
+        api.updateDefaultSchedule(item.templateScheduleId, fields).catch(() => {});
+      }
+      showToast("Đã cập nhật khung giờ mặc định!", TIMING_MS.TOAST_LONG);
+    }
   }
 
   function addNewScheduleRow(startTime, endTime, plan, sub) {
-    const newItem = {
-      id: `sch-${Date.now()}`,
-      scheduleId: null,
-      dailyId: state.activeDaily ? state.activeDaily.daily_id : null,
-      isTemplate: !state.activeDaily,
-      startTime,
-      endTime,
-      plan,
-      sub,
-      isDone: false,
-      label: null,
-    };
-    state.schedule.push(newItem);
-
     if (state.activeDaily) {
+      const newItem = {
+        id: `sch-${Date.now()}`,
+        scheduleId: null,
+        dailyId: state.activeDaily.daily_id,
+        isTemplate: false,
+        startTime,
+        endTime,
+        plan,
+        sub,
+        isDone: false,
+        label: null,
+      };
+      state.schedule.push(newItem);
+
       api
         .createSchedule({
           daily_id: state.activeDaily.daily_id,
@@ -1071,54 +1156,188 @@ export function initHomePage() {
             renderSchedule();
           }
         })
-        .catch(() => { });
+        .catch(() => {});
       showToast("Đã thêm khung giờ mới!", TIMING_MS.TOAST_LONG);
-    } else {
-      showToast("Đã thêm tạm — bấm Điểm danh để lưu ngày này", TIMING_MS.TOAST_LONG);
+      return;
     }
+
+    const defaultEntry = {
+      templateScheduleId: null,
+      startTime,
+      endTime,
+      plan,
+      sub,
+      isDone: false,
+      label: null,
+    };
+    state.defaultSchedules = sortScheduleList([...state.defaultSchedules, defaultEntry]);
+
+    const tempId = `tpl-tmp-${Date.now()}`;
+    const newItem = {
+      id: tempId,
+      scheduleId: null,
+      templateScheduleId: null,
+      defaultEntry,
+      dailyId: null,
+      isTemplate: true,
+      startTime,
+      endTime,
+      plan,
+      sub,
+      isDone: false,
+      label: null,
+    };
+    state.schedule.push(newItem);
+
+    api
+      .createSchedule({
+        daily_id: null,
+        monthly_id: null,
+        start_time: toDbTime(startTime),
+        end_time: toDbTime(endTime),
+        plan,
+        sub_plan: sub || null,
+        is_done: false,
+        schedule_date: null,
+        label: null,
+      })
+      .then((inserted) => {
+        if (inserted && inserted.schedule_id != null) {
+          const newId = `tpl-${inserted.schedule_id}`;
+          defaultEntry.templateScheduleId = inserted.schedule_id;
+          newItem.templateScheduleId = inserted.schedule_id;
+          if (state.editingScheduleId === newItem.id) {
+            state.editingScheduleId = newId;
+          }
+          newItem.id = newId;
+          if (!state.activeDaily) renderSchedule();
+        }
+      })
+      .catch(() => {});
+    showToast("Đã thêm khung giờ mặc định mới!", TIMING_MS.TOAST_LONG);
+  }
+
+  function syncScheduleDoneButtonUI(isDone) {
+    if (!dom.toggleScheduleDoneBtn || !dom.toggleScheduleDoneText) return;
+    dom.toggleScheduleDoneBtn.classList.toggle("is-read", Boolean(isDone));
+    dom.toggleScheduleDoneBtn.setAttribute("aria-pressed", String(Boolean(isDone)));
+    dom.toggleScheduleDoneText.textContent = isDone ? "Chưa xong?" : "Đã xong?";
+  }
+
+  function handleToggleScheduleDone() {
+    if (!state.editingScheduleId) return;
+    const item = getCombinedSchedules().find((r) => r.id === state.editingScheduleId);
+    if (!item) return;
+
+    item.isDone = !item.isDone;
+    syncScheduleDoneButtonUI(item.isDone);
+    renderSchedule();
+
+    if (item.isMonthlyPlanner) {
+      api
+        .updateMonthlyPlannerSchedule(item.scheduleId, item.monthlyId, { is_done: item.isDone })
+        .catch(() => {});
+    } else if (state.activeDaily && item.scheduleId != null && item.dailyId != null) {
+      api.updateSchedule(item.scheduleId, { is_done: item.isDone }, item.dailyId).catch(() => {});
+    } else if (item.isTemplate) {
+      if (item.defaultEntry) item.defaultEntry.isDone = item.isDone;
+      if (item.templateScheduleId != null) {
+        api.updateDefaultSchedule(item.templateScheduleId, { is_done: item.isDone }).catch(() => {});
+      }
+    }
+
+    showToast(
+      item.isDone
+        ? `Đã hoàn thành "${item.plan}"`
+        : `Đã chuyển "${item.plan}" về chưa hoàn thành`,
+      TIMING_MS.TOAST_LONG
+    );
   }
 
   function bindScheduleEvents() {
     dom.addScheduleRowBtn?.addEventListener("click", () => {
       state.editingScheduleId = null;
       dom.scheduleModalTitle.textContent = "Thêm khung giờ mới";
+      dom.scheduleStartTimeInput.required = true;
+      dom.scheduleEndTimeInput.required = true;
       dom.scheduleStartTimeInput.value = "08:00";
       dom.scheduleEndTimeInput.value = "09:00";
       dom.schedulePlanInput.value = "";
       dom.scheduleSubInput.value = "";
       dom.deleteScheduleRowBtn.hidden = true;
+      if (dom.toggleScheduleDoneBtn) dom.toggleScheduleDoneBtn.hidden = true;
       openModal(dom.scheduleModal, dom.scheduleStartTimeInput);
     });
 
     dom.scheduleRowsEl?.addEventListener("click", (e) => {
       const rowEl = e.target.closest("[data-schedule-id]");
       if (!rowEl) return;
-      const item = state.schedule.find((r) => r.id === rowEl.dataset.scheduleId);
+      const item = getCombinedSchedules().find((r) => r.id === rowEl.dataset.scheduleId);
       if (!item) return;
 
       state.editingScheduleId = item.id;
-      dom.scheduleModalTitle.textContent = "Sửa khung giờ";
-      dom.scheduleStartTimeInput.value = item.startTime || "08:00";
-      dom.scheduleEndTimeInput.value = item.endTime || "09:00";
+      const isMonthly = Boolean(item.isMonthlyPlanner);
+      dom.scheduleModalTitle.textContent = isMonthly ? "Sửa lịch trình Planner" : "Sửa khung giờ";
+      dom.scheduleStartTimeInput.required = !isMonthly;
+      dom.scheduleEndTimeInput.required = !isMonthly;
+      dom.scheduleStartTimeInput.value = isMonthly ? item.startTime || "" : item.startTime || "08:00";
+      dom.scheduleEndTimeInput.value = isMonthly ? item.endTime || "" : item.endTime || "09:00";
       dom.schedulePlanInput.value = item.plan;
       dom.scheduleSubInput.value = item.sub || "";
       dom.deleteScheduleRowBtn.hidden = false;
-      openModal(dom.scheduleModal, dom.scheduleStartTimeInput);
+      if (dom.toggleScheduleDoneBtn) {
+        dom.toggleScheduleDoneBtn.hidden = false;
+        syncScheduleDoneButtonUI(Boolean(item.isDone));
+      }
+      openModal(dom.scheduleModal, isMonthly ? dom.schedulePlanInput : dom.scheduleStartTimeInput);
     });
 
+    dom.toggleScheduleDoneBtn?.addEventListener("click", handleToggleScheduleDone);
     dom.scheduleForm?.addEventListener("submit", handleScheduleSubmit);
 
     dom.deleteScheduleRowBtn?.addEventListener("click", () => {
       if (!state.editingScheduleId) return;
-      const target = state.schedule.find((r) => r.id === state.editingScheduleId);
-      if (target && state.activeDaily && target.scheduleId != null && target.dailyId != null) {
-        api.deleteSchedule(target.scheduleId, target.dailyId).catch(() => { });
+
+      const monthlyTarget = state.monthlySchedules.find((r) => r.id === state.editingScheduleId);
+      if (monthlyTarget) {
+        api
+          .deleteMonthlyPlannerSchedule(monthlyTarget.scheduleId, monthlyTarget.monthlyId)
+          .catch(() => {});
+        state.monthlySchedules = state.monthlySchedules.filter(
+          (r) => r.id !== state.editingScheduleId
+        );
+        renderSchedule();
+        closeModal(dom.scheduleModal);
+        state.editingScheduleId = null;
+        showToast("Đã xóa lịch trình Planner", TIMING_MS.TOAST_LONG);
+        return;
       }
+
+      const target = state.schedule.find((r) => r.id === state.editingScheduleId);
+      let isDefaultDelete = false;
+
+      if (target && state.activeDaily && target.scheduleId != null && target.dailyId != null) {
+        api.deleteSchedule(target.scheduleId, target.dailyId).catch(() => {});
+      } else if (target && target.isTemplate) {
+        isDefaultDelete = true;
+        if (target.templateScheduleId != null) {
+          api.deleteDefaultSchedule(target.templateScheduleId).catch(() => {});
+        }
+        state.defaultSchedules = state.defaultSchedules.filter(
+          (row) =>
+            row !== target.defaultEntry &&
+            (target.templateScheduleId == null || row.templateScheduleId !== target.templateScheduleId)
+        );
+      }
+
       state.schedule = state.schedule.filter((r) => r.id !== state.editingScheduleId);
       renderSchedule();
       closeModal(dom.scheduleModal);
       state.editingScheduleId = null;
-      showToast("Đã xóa khung giờ", TIMING_MS.TOAST_LONG);
+      showToast(
+        isDefaultDelete ? "Đã xóa khung giờ mặc định" : "Đã xóa khung giờ",
+        TIMING_MS.TOAST_LONG
+      );
     });
   }
 

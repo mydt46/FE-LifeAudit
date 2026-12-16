@@ -458,6 +458,76 @@ export async function deleteSchedule(scheduleId, dailyId = null) {
   await runQuery(query, "deleteSchedule");
 }
 
+export async function updateDefaultSchedule(scheduleId, fields) {
+  if (scheduleId == null) return;
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.SCHEDULES)
+      .update(fields)
+      .eq("schedule_id", scheduleId)
+      .is("daily_id", null)
+      .is("monthly_id", null),
+    "updateDefaultSchedule"
+  );
+}
+
+export async function deleteDefaultSchedule(scheduleId) {
+  if (scheduleId == null) return;
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.SCHEDULES)
+      .delete()
+      .eq("schedule_id", scheduleId)
+      .is("daily_id", null)
+      .is("monthly_id", null),
+    "deleteDefaultSchedule"
+  );
+}
+
+export async function fetchMonthlyPlannerSchedulesByDate(dateKey) {
+  if (!dateKey) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.SCHEDULES)
+      .select("schedule_id, daily_id, monthly_id, start_time, end_time, plan, sub_plan, is_done, schedule_date, label")
+      .not("monthly_id", "is", null)
+      .eq("schedule_date", dateKey)
+      .order("start_time", { ascending: true, nullsFirst: false })
+      .order("schedule_id", { ascending: true }),
+    "fetchMonthlyPlannerSchedulesByDate"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function updateMonthlyPlannerSchedule(scheduleId, monthlyId, fields) {
+  if (scheduleId == null || monthlyId == null) return;
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.SCHEDULES)
+      .update(fields)
+      .eq("schedule_id", scheduleId)
+      .eq("monthly_id", monthlyId),
+    "updateMonthlyPlannerSchedule"
+  );
+}
+
+export async function deleteMonthlyPlannerSchedule(scheduleId, monthlyId) {
+  if (scheduleId == null || monthlyId == null) return;
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.SCHEDULES)
+      .delete()
+      .eq("schedule_id", scheduleId)
+      .eq("monthly_id", monthlyId),
+    "deleteMonthlyPlannerSchedule"
+  );
+}
+
 export async function createTodo(payload) {
   const db = getSupabaseDb();
   const data = await runQuery(

@@ -867,6 +867,8 @@
 .detail-modal-actions {
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .detail-actions-right {
@@ -2237,6 +2239,19 @@
   word-break: break-word;
 }
 
+.schedule-row.is-monthly-planner .schedule-cell-time {
+  color: #6b46a8;
+}
+
+.schedule-row.is-monthly-planner .schedule-plan-main {
+  color: #5b3896;
+}
+
+.schedule-row.is-monthly-planner .schedule-plan-sub {
+  color: #8262b8;
+}
+
+.schedule-row.is-done .schedule-cell-time,
 .schedule-row.is-done .schedule-plan-main,
 .schedule-row.is-done .schedule-plan-sub {
   text-decoration: line-through;

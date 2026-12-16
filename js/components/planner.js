@@ -364,7 +364,7 @@ export function initPlannerPage() {
       ? task.details.trim()
       : "Chưa có mô tả chi tiết cho task này.";
     dom.detailNotesText.classList.toggle("is-empty", !hasDetails);
-    dom.detailToggleDoneBtn.textContent = task.done ? "Đánh dấu chưa xong" : "Đánh dấu xong";
+    dom.detailToggleDoneBtn.textContent = task.done ? "Chưa xong?" : "Đã xong?";
   }
 
   function openDetailModal(dateKey, taskId) {

@@ -469,7 +469,16 @@
             placeholder="Ví dụ: Chương 3 · Bài tập thực hành" maxlength="80" />
         </div>
         <div class="modal-actions detail-modal-actions">
-          <button type="button" class="btn-white btn-danger-outline" id="deleteScheduleRowBtn" hidden>Xóa dòng</button>
+          <div class="detail-actions-right">
+            <button type="button" class="btn-white btn-danger-outline" id="deleteScheduleRowBtn" hidden>Xóa</button>
+            <button type="button" class="btn-white btn-mark-read" id="toggleScheduleDoneBtn" hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span id="toggleScheduleDoneText">Đã xong?</span>
+            </button>
+          </div>
           <div class="detail-actions-right">
             <button type="button" class="btn-white" data-close-modal="scheduleModal">Hủy</button>
             <button type="submit" class="btn-primary-brown">Lưu lịch trình</button>
