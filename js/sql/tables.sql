@@ -39,6 +39,10 @@ CREATE TABLE public.task_trackings (
   task_data JSONB,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+ALTER TABLE public.task_trackings
+ADD COLUMN last_checkin_date DATE;
+ALTER TABLE public.task_trackings
+ADD COLUMN end_date DATE;
 
 -- 5. Bảng CheckinTracking
 CREATE TABLE public.checkin_trackings (

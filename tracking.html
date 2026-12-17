@@ -246,6 +246,11 @@
           <form class="add-task-bar" id="addTaskForm" autocomplete="off">
             <input type="text" id="newTaskInput" class="text-input note-input"
               placeholder="Thêm task mới cần tracking trong tháng..." maxlength="70" />
+            <label class="add-task-date-wrap" for="newTaskEndDateInput" title="Ngày kết thúc (End date)">
+              <span class="add-task-date-label">Đến</span>
+              <input type="date" id="newTaskEndDateInput" class="add-task-date-input"
+                aria-label="Ngày kết thúc task" />
+            </label>
             <div class="color-picker-group" id="addColorPicker" role="radiogroup" aria-label="Chọn màu task">
               <!-- Color swatches populated by tracking.js -->
             </div>
@@ -268,6 +273,9 @@
       <label for="editTaskNameInput" class="field-label">Tên task</label>
       <input type="text" id="editTaskNameInput" class="text-input modal-input" placeholder="Nhập tên task..."
         maxlength="70" />
+
+      <label for="editTaskEndDateInput" class="field-label" style="margin-top: 14px;">Ngày kết thúc</label>
+      <input type="date" id="editTaskEndDateInput" class="text-input modal-input" />
 
       <label class="field-label" style="margin-top: 14px;">Màu đánh dấu</label>
       <div class="color-picker-group color-picker-modal" id="editColorPicker" role="radiogroup"

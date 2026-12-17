@@ -739,10 +739,28 @@ export async function fetchTaskTrackings(trackingIds) {
   const data = await runQuery(
     db
       .from(DB_TABLES.TASK_TRACKINGS)
-      .select("task_id, tracking_id, title, task_data, created_at")
+      .select("task_id, tracking_id, title, task_data, last_checkin_date, end_date, created_at")
       .in("tracking_id", trackingIds)
       .order("task_id", { ascending: true }),
     "fetchTaskTrackings"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function fetchPendingTaskTrackingsToday(userId, todayKey) {
+  if (userId == null || !todayKey) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.TASK_TRACKINGS)
+      .select(
+        "task_id, tracking_id, title, task_data, last_checkin_date, end_date, trackings!inner(user_id, year, month)"
+      )
+      .eq("trackings.user_id", userId)
+      .gte("end_date", todayKey)
+      .or(`last_checkin_date.lt.${todayKey},last_checkin_date.is.null`)
+      .order("task_id", { ascending: true }),
+    "fetchPendingTaskTrackingsToday"
   );
   return Array.isArray(data) ? data : [];
 }

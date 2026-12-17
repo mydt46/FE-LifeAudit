@@ -11,6 +11,7 @@ import {
   STORAGE_KEYS,
   SVG_ICONS,
   TIMING_MS,
+  TRACKING_TASK_COLORS,
   WEEKDAYS_LONG_VI,
   WEEK_SHORT_MON_FIRST,
 } from "../config/constants.js";
@@ -32,6 +33,7 @@ import {
   normalizeReminderType,
   pad2,
   parseDateKeyToDate,
+  qs,
   readStorageJson,
   showToast,
   sortScheduleList,
@@ -118,6 +120,43 @@ function mapDueReminders(rows) {
     label: normalizeReminderType(row.type),
     read: Boolean(row.is_read),
   }));
+}
+
+function parseTrackingTaskData(rawTaskData) {
+  const defaultHex = TRACKING_TASK_COLORS[0].hex;
+  if (!rawTaskData) return { checkin_days: [], hex: defaultHex };
+
+  let data = rawTaskData;
+  if (typeof rawTaskData === "string") {
+    try {
+      data = JSON.parse(rawTaskData);
+    } catch (_) {
+      return { checkin_days: [], hex: defaultHex };
+    }
+  }
+
+  const checkinDays = Array.isArray(data.checkin_days)
+    ? data.checkin_days.map(Number).filter((d) => Number.isInteger(d) && d >= 1 && d <= 31)
+    : [];
+  const hex = typeof data.hex === "string" && data.hex.trim() ? data.hex.trim() : defaultHex;
+  return { checkin_days: checkinDays, hex };
+}
+
+function mapPendingTrackingTasks(rows) {
+  return rows.map((row) => {
+    const parsed = parseTrackingTaskData(row.task_data);
+    const trackingMeta = Array.isArray(row.trackings) ? row.trackings[0] : row.trackings;
+    return {
+      id: String(row.task_id),
+      taskId: row.task_id,
+      trackingId: row.tracking_id,
+      title: row.title || "",
+      color: parsed.hex,
+      taskData: parsed,
+      trackingYear: trackingMeta?.year ?? null,
+      trackingMonth: trackingMeta?.month ?? null,
+    };
+  });
 }
 
 function mapDbNotesToFiveSlots(noteRows) {
@@ -328,12 +367,15 @@ function collectHomeDom() {
     calPopMonthTitle: byId("calPopMonthTitle"),
     calPopDaysGrid: byId("calPopDaysGrid"),
     calPopTodayBtn: byId("calPopTodayBtn"),
+    homeReminderBanner: qs(".home-reminder-banner"),
     homeReminderMeta: byId("homeReminderMeta"),
     homeReminderTitle: byId("homeReminderTitle"),
     nextReminderBtn: byId("nextReminderBtn"),
     reminderMoreBtn: byId("reminderMoreBtn"),
     reminderMoreMenu: byId("reminderMoreMenu"),
     bannerMarkReadBtn: byId("bannerMarkReadBtn"),
+    homeTrackingBanner: byId("homeTrackingBanner"),
+    homeTrackingItems: byId("homeTrackingItems"),
     homeNotesGrid: byId("homeNotesGrid"),
     homeNoteModal: byId("homeNoteModal"),
     homeNoteForm: byId("homeNoteForm"),
@@ -404,6 +446,7 @@ export function initHomePage() {
     defaultSchedules: [],
     dueReminders: [],
     reminderIndex: 0,
+    pendingTrackingTasks: [],
     notes: createEmptyTagNotes(),
     schedule: [],
     monthlySchedules: [],
@@ -534,27 +577,55 @@ export function initHomePage() {
 
   function renderReminderBanner() {
     if (state.dueReminders.length === 0) {
-      dom.homeReminderMeta.textContent = "Nhắc nhở";
-      dom.homeReminderTitle.textContent = "Không có nhắc nhở nào đến hạn hôm nay";
+      if (dom.homeReminderBanner) dom.homeReminderBanner.hidden = true;
       dom.nextReminderBtn.hidden = true;
       dom.bannerMarkReadBtn.hidden = true;
       return;
     }
 
+    if (dom.homeReminderBanner) dom.homeReminderBanner.hidden = false;
     if (state.reminderIndex >= state.dueReminders.length) state.reminderIndex = 0;
     const current = state.dueReminders[state.reminderIndex];
     const meta = REMINDER_LABELS[current.label] || REMINDER_LABELS.quarterly;
 
     dom.homeReminderMeta.innerHTML = `
-      <span>Nhắc nhở</span>
       <span class="reminder-label-pill ${meta.cls}">${meta.text}</span>
       <span>${escapeHtml(formatDateVN(current.date))}</span>
       ${state.dueReminders.length > 1 ? `<span>(${state.reminderIndex + 1}/${state.dueReminders.length})</span>` : ""}
     `;
-    dom.homeReminderTitle.textContent = `${current.title} • ${formatDateVN(current.date)}`;
+    dom.homeReminderTitle.textContent = `${current.title}`;
     dom.nextReminderBtn.hidden = state.dueReminders.length <= 1;
     dom.bannerMarkReadBtn.hidden = false;
     dom.bannerMarkReadBtn.textContent = "Đánh dấu đã đọc";
+  }
+
+  function renderTrackingBanner() {
+    if (!dom.homeTrackingBanner || !dom.homeTrackingItems) return;
+
+    const remaining = state.pendingTrackingTasks;
+    if (remaining.length === 0) {
+      dom.homeTrackingBanner.hidden = true;
+      dom.homeTrackingItems.innerHTML = "";
+      return;
+    }
+
+    dom.homeTrackingBanner.hidden = false;
+    dom.homeTrackingItems.innerHTML = remaining
+      .map(
+        (task) => `
+        <button
+          type="button"
+          class="home-tracking-item"
+          style="--task-accent: ${escapeHtml(task.color)}"
+          data-check-tracking-task="${escapeHtml(task.id)}"
+          title="Đánh dấu hoàn thành ${escapeHtml(task.title)} hôm nay"
+        >
+          <span class="home-tracking-checkbox" aria-hidden="true">${SVG_ICONS.CHECK_BOX}</span>
+          <span class="home-tracking-label">${escapeHtml(task.title)}</span>
+        </button>
+      `
+      )
+      .join("");
   }
 
   function renderNotes() {
@@ -666,6 +737,7 @@ export function initHomePage() {
   function renderAll() {
     renderHero();
     renderReminderBanner();
+    renderTrackingBanner();
     renderNotes();
     renderSchedule();
     renderHomePriorities();
@@ -984,6 +1056,44 @@ export function initHomePage() {
     });
   }
 
+  function bindTrackingBannerEvents() {
+    dom.homeTrackingItems?.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-check-tracking-task]");
+      if (!btn) return;
+      const task = state.pendingTrackingTasks.find(
+        (t) => t.id === btn.dataset.checkTrackingTask
+      );
+      if (!task) return;
+
+      const today = getTodayMidnight();
+      const todayKey = dateKeyOf(today);
+
+      state.pendingTrackingTasks = state.pendingTrackingTasks.filter((t) => t.id !== task.id);
+      renderTrackingBanner();
+      showToast(`Đã hoàn thành "${task.title}" hôm nay ✓`, TIMING_MS.TOAST_LONG);
+
+      const updateFields = { last_checkin_date: todayKey };
+      if (
+        task.trackingYear === today.getFullYear() &&
+        task.trackingMonth === today.getMonth() + 1
+      ) {
+        const nextDays = Array.from(
+          new Set([...(task.taskData?.checkin_days || []), today.getDate()])
+        ).sort((a, b) => a - b);
+        updateFields.task_data = {
+          checkin_days: nextDays,
+          hex: task.color,
+        };
+      }
+
+      try {
+        await api.updateTaskTracking(task.taskId, updateFields);
+      } catch (_) {
+        // Logged in api.js
+      }
+    });
+  }
+
   function bindNoteEvents() {
     dom.homeNotesGrid?.addEventListener("click", (e) => {
       const card = e.target.closest("[data-note-idx]");
@@ -1085,7 +1195,7 @@ export function initHomePage() {
           sub_plan: sub || null,
           is_done: Boolean(monthlyItem.isDone),
         })
-        .catch(() => {});
+        .catch(() => { });
       showToast("Đã cập nhật lịch trình Planner!", TIMING_MS.TOAST_LONG);
       return;
     }
@@ -1103,7 +1213,7 @@ export function initHomePage() {
     };
 
     if (state.activeDaily && item.scheduleId != null && item.dailyId != null) {
-      api.updateSchedule(item.scheduleId, fields, item.dailyId).catch(() => {});
+      api.updateSchedule(item.scheduleId, fields, item.dailyId).catch(() => { });
       showToast("Đã cập nhật khung giờ!", TIMING_MS.TOAST_LONG);
       return;
     }
@@ -1114,7 +1224,7 @@ export function initHomePage() {
         state.defaultSchedules = sortScheduleList(state.defaultSchedules);
       }
       if (item.templateScheduleId != null) {
-        api.updateDefaultSchedule(item.templateScheduleId, fields).catch(() => {});
+        api.updateDefaultSchedule(item.templateScheduleId, fields).catch(() => { });
       }
       showToast("Đã cập nhật khung giờ mặc định!", TIMING_MS.TOAST_LONG);
     }
@@ -1156,7 +1266,7 @@ export function initHomePage() {
             renderSchedule();
           }
         })
-        .catch(() => {});
+        .catch(() => { });
       showToast("Đã thêm khung giờ mới!", TIMING_MS.TOAST_LONG);
       return;
     }
@@ -1213,7 +1323,7 @@ export function initHomePage() {
           if (!state.activeDaily) renderSchedule();
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     showToast("Đã thêm khung giờ mặc định mới!", TIMING_MS.TOAST_LONG);
   }
 
@@ -1236,13 +1346,13 @@ export function initHomePage() {
     if (item.isMonthlyPlanner) {
       api
         .updateMonthlyPlannerSchedule(item.scheduleId, item.monthlyId, { is_done: item.isDone })
-        .catch(() => {});
+        .catch(() => { });
     } else if (state.activeDaily && item.scheduleId != null && item.dailyId != null) {
-      api.updateSchedule(item.scheduleId, { is_done: item.isDone }, item.dailyId).catch(() => {});
+      api.updateSchedule(item.scheduleId, { is_done: item.isDone }, item.dailyId).catch(() => { });
     } else if (item.isTemplate) {
       if (item.defaultEntry) item.defaultEntry.isDone = item.isDone;
       if (item.templateScheduleId != null) {
-        api.updateDefaultSchedule(item.templateScheduleId, { is_done: item.isDone }).catch(() => {});
+        api.updateDefaultSchedule(item.templateScheduleId, { is_done: item.isDone }).catch(() => { });
       }
     }
 
@@ -1302,7 +1412,7 @@ export function initHomePage() {
       if (monthlyTarget) {
         api
           .deleteMonthlyPlannerSchedule(monthlyTarget.scheduleId, monthlyTarget.monthlyId)
-          .catch(() => {});
+          .catch(() => { });
         state.monthlySchedules = state.monthlySchedules.filter(
           (r) => r.id !== state.editingScheduleId
         );
@@ -1317,11 +1427,11 @@ export function initHomePage() {
       let isDefaultDelete = false;
 
       if (target && state.activeDaily && target.scheduleId != null && target.dailyId != null) {
-        api.deleteSchedule(target.scheduleId, target.dailyId).catch(() => {});
+        api.deleteSchedule(target.scheduleId, target.dailyId).catch(() => { });
       } else if (target && target.isTemplate) {
         isDefaultDelete = true;
         if (target.templateScheduleId != null) {
-          api.deleteDefaultSchedule(target.templateScheduleId).catch(() => {});
+          api.deleteDefaultSchedule(target.templateScheduleId).catch(() => { });
         }
         state.defaultSchedules = state.defaultSchedules.filter(
           (row) =>
@@ -1462,13 +1572,15 @@ export function initHomePage() {
       const todayKey = getTodayKey();
       const bounds = getCalendarBounds();
 
-      const [reminderRows, defaultSchedRows, allDailyRows] = await Promise.all([
+      const [reminderRows, pendingTrackingRows, defaultSchedRows, allDailyRows] = await Promise.all([
         api.fetchDueReminders(state.currentUserId, getEndOfTodayIso()),
+        api.fetchPendingTaskTrackingsToday(state.currentUserId, todayKey),
         api.fetchDefaultSchedules(),
         api.fetchAllDailies(state.currentUserId, bounds.minDateKey, bounds.maxDateKey),
       ]);
 
       state.dueReminders = mapDueReminders(reminderRows);
+      state.pendingTrackingTasks = mapPendingTrackingTasks(pendingTrackingRows);
       state.defaultSchedules = mapDefaultSchedules(defaultSchedRows);
       state.dailyByDate = mapDailiesToDateMap(allDailyRows);
 
@@ -1490,6 +1602,7 @@ export function initHomePage() {
 
   bindHeroEvents();
   bindReminderEvents();
+  bindTrackingBannerEvents();
   bindNoteEvents();
   bindScheduleEvents();
   bindPrioritiesAndTodosEvents();

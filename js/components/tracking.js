@@ -13,11 +13,13 @@ import {
   byId,
   escapeHtml,
   formatDateKey,
+  formatDateVN,
   formatShortWeekdayDate,
   generateTempId,
   getDaysInMonth,
   getPeriodKey,
   getTodayParts,
+  isIsoDateString,
   pad2,
   parseBoundedYearMonth,
   qsa,
@@ -113,10 +115,12 @@ export function initTrackingPage() {
     taskSummaryPill: byId("taskSummaryPill"),
     addTaskForm: byId("addTaskForm"),
     newTaskInput: byId("newTaskInput"),
+    newTaskEndDateInput: byId("newTaskEndDateInput"),
     addColorPicker: byId("addColorPicker"),
     taskListEl: byId("taskList"),
     editTaskModal: byId("editTaskModal"),
     editTaskNameInput: byId("editTaskNameInput"),
+    editTaskEndDateInput: byId("editTaskEndDateInput"),
     editColorPicker: byId("editColorPicker"),
     saveEditTaskBtn: byId("saveEditTaskBtn"),
   };
@@ -160,15 +164,47 @@ export function initTrackingPage() {
     return trackingId;
   }
 
+  function getMonthDateBounds(year, month) {
+    return {
+      firstDate: formatDateKey(year, month, 1),
+      lastDate: formatDateKey(year, month, getDaysInMonth(year, month)),
+    };
+  }
+
+  function resolveTaskEndDate(task, year, month) {
+    if (task?.endDate && isIsoDateString(task.endDate)) {
+      return task.endDate;
+    }
+    return getMonthDateBounds(year, month).lastDate;
+  }
+
+  function syncAddEndDateInput() {
+    if (!dom.newTaskEndDateInput) return;
+    const { firstDate, lastDate } = getMonthDateBounds(activeYear, activeMonth);
+    dom.newTaskEndDateInput.min = firstDate;
+    dom.newTaskEndDateInput.max = lastDate;
+    dom.newTaskEndDateInput.value = lastDate;
+  }
+
+  function computeLastCheckinDate(checkinDays, year, month) {
+    if (!Array.isArray(checkinDays) || checkinDays.length === 0) return null;
+    const maxDay = Math.max(...checkinDays);
+    return formatDateKey(year, month, maxDay);
+  }
+
   async function createTaskInSupabase(task, year, month) {
     if (currentUserId == null) return null;
     try {
       const trackingId = await ensureTrackingIdForPeriod(year, month);
       if (trackingId == null) return null;
+      const taskData = buildTaskDataJson(task, year, month);
+      const endDate = resolveTaskEndDate(task, year, month);
       return await api.createTaskTracking({
         tracking_id: trackingId,
         title: task.name,
-        task_data: buildTaskDataJson(task, year, month),
+        task_data: taskData,
+        last_checkin_date: computeLastCheckinDate(taskData.checkin_days, year, month),
+        end_date: endDate,
       });
     } catch (_) {
       return null;
@@ -177,28 +213,34 @@ export function initTrackingPage() {
 
   function updateTaskInSupabase(task, year, month) {
     if (currentUserId == null || task.taskId == null) return;
+    const taskData = buildTaskDataJson(task, year, month);
     api
       .updateTaskTracking(task.taskId, {
         title: task.name,
-        task_data: buildTaskDataJson(task, year, month),
+        task_data: taskData,
+        last_checkin_date: computeLastCheckinDate(taskData.checkin_days, year, month),
+        end_date: resolveTaskEndDate(task, year, month),
       })
-      .catch(() => { });
+      .catch(() => {});
   }
 
   function mapTaskRowsForPeriod(taskRows, year, month) {
     const daysCount = getDaysInMonth(year, month);
+    const defaultEndDate = formatDateKey(year, month, daysCount);
     return taskRows.map((row) => {
       const parsed = parseTaskData(row.task_data);
       const checks = {};
       parsed.checkin_days.forEach((d) => {
         if (d >= 1 && d <= daysCount) checks[formatDateKey(year, month, d)] = true;
       });
+      const rawEnd = row.end_date ? String(row.end_date).slice(0, 10) : "";
       return {
         id: String(row.task_id),
         taskId: row.task_id,
         trackingId: row.tracking_id,
         name: row.title || "",
         color: parsed.hex,
+        endDate: isIsoDateString(rawEnd) ? rawEnd : defaultEndDate,
         checks,
       };
     });
@@ -283,34 +325,53 @@ export function initTrackingPage() {
 
   function buildTaskRowHtml(task, daysCount, today) {
     const checks = task.checks || {};
-    const doneCount = countTaskChecksInMonth(task, activeYear, activeMonth, daysCount);
+    const taskEndDate = resolveTaskEndDate(task, activeYear, activeMonth);
     const accent = task.color || TRACKING_TASK_COLORS[0].hex;
     const isConfirming = pendingDeleteId === task.id;
 
+    let doneCount = 0;
+    let enabledDaysCount = 0;
     let pillsHtml = "";
+
     for (let d = 1; d <= daysCount; d++) {
       const key = formatDateKey(activeYear, activeMonth, d);
-      const isChecked = Boolean(checks[key]);
+      const isDisabled = key > taskEndDate;
+      const isChecked = !isDisabled && Boolean(checks[key]);
       const cellTime = new Date(activeYear, activeMonth - 1, d).getTime();
-      const classes = ["day-box", "task-day-pill"];
-      if (isChecked) classes.push("checked");
-      else if (cellTime < today.midnight) classes.push("past-unchecked");
-      if (cellTime === today.midnight) classes.push("today");
 
-      const title = `${task.name} · ${formatShortWeekdayDate(activeYear, activeMonth, d)} (${isChecked ? "Đã hoàn thành" : "Chưa đánh dấu"})`;
+      if (!isDisabled) enabledDaysCount++;
+      if (isChecked) doneCount++;
+
+      const classes = ["day-box", "task-day-pill"];
+      if (isDisabled) {
+        classes.push("is-disabled");
+      } else {
+        if (isChecked) classes.push("checked");
+        else if (cellTime < today.midnight) classes.push("past-unchecked");
+        if (cellTime === today.midnight) classes.push("today");
+      }
+
+      const statusText = isDisabled
+        ? `Quá ngày kết thúc (${formatDateVN(taskEndDate)})`
+        : isChecked
+          ? "Đã hoàn thành"
+          : "Chưa đánh dấu";
+      const title = `${task.name} · ${formatShortWeekdayDate(activeYear, activeMonth, d)} (${statusText})`;
+
       pillsHtml += `<button type="button" class="${classes.join(" ")}" data-task-id="${escapeHtml(task.id)}"
         data-date-key="${key}" data-day="${d}" title="${escapeHtml(title)}"
-        aria-pressed="${isChecked}" aria-label="${escapeHtml(title)}"></button>`;
+        aria-pressed="${isChecked}" aria-label="${escapeHtml(title)}" ${isDisabled ? "disabled" : ""}></button>`;
     }
 
     return {
       doneCount,
+      enabledDaysCount,
       html: `
         <div class="task-matrix-row" style="--task-accent: ${escapeHtml(accent)}" data-task-row="${escapeHtml(task.id)}" role="row">
           <div class="task-info-col">
             <div class="task-item-name">${escapeHtml(task.name)}</div>
             <div class="task-meta-row">
-              <span class="task-count-label">${doneCount}/${daysCount} ngày</span>
+              <span class="task-count-label">${doneCount}/${enabledDaysCount} ngày</span>
               <button type="button" class="task-text-btn" data-edit-task="${escapeHtml(task.id)}">Sửa</button>
               <button type="button" class="task-text-btn btn-delete ${isConfirming ? "is-confirming" : ""}" data-delete-task="${escapeHtml(task.id)}">
                 ${isConfirming ? "Chắc chắn?" : "Xóa"}
@@ -340,15 +401,16 @@ export function initTrackingPage() {
     }
 
     let totalDoneCells = 0;
+    let totalPossible = 0;
     const rowsHtml = activeTasks
       .map((task) => {
         const built = buildTaskRowHtml(task, daysCount, today);
         totalDoneCells += built.doneCount;
+        totalPossible += built.enabledDaysCount;
         return built.html;
       })
       .join("");
 
-    const totalPossible = activeTasks.length * daysCount;
     const overallPct = totalPossible > 0 ? Math.round((totalDoneCells / totalPossible) * 100) : 0;
     dom.taskSummaryPill.textContent = `${activeTasks.length} task · ${totalDoneCells} lượt (${overallPct}%)`;
     dom.taskListEl.innerHTML = `
@@ -366,6 +428,7 @@ export function initTrackingPage() {
       btn.classList.toggle("active", isCurrent);
       btn.setAttribute("aria-selected", String(isCurrent));
     });
+    syncAddEndDateInput();
   }
 
   function renderAll() {
@@ -379,6 +442,12 @@ export function initTrackingPage() {
     if (!task) return;
     editingTaskId = task.id;
     dom.editTaskNameInput.value = task.name;
+    if (dom.editTaskEndDateInput) {
+      const { firstDate, lastDate } = getMonthDateBounds(activeYear, activeMonth);
+      dom.editTaskEndDateInput.min = firstDate;
+      dom.editTaskEndDateInput.max = lastDate;
+      dom.editTaskEndDateInput.value = resolveTaskEndDate(task, activeYear, activeMonth);
+    }
     selectedEditColor = task.color || TRACKING_TASK_COLORS[0].hex;
     syncEditColorPicker();
     openModal(dom.editTaskModal, dom.editTaskNameInput);
@@ -399,8 +468,11 @@ export function initTrackingPage() {
     }
     const task = getActiveTasks().find((t) => t.id === editingTaskId);
     if (task) {
+      const { lastDate } = getMonthDateBounds(activeYear, activeMonth);
+      const pickedEndDate = dom.editTaskEndDateInput?.value || "";
       task.name = newName;
       task.color = selectedEditColor;
+      task.endDate = isIsoDateString(pickedEndDate) ? pickedEndDate : lastDate;
       saveState();
       updateTaskInSupabase(task, activeYear, activeMonth);
       renderTaskList();
@@ -470,18 +542,24 @@ export function initTrackingPage() {
 
       const currentYear = activeYear;
       const currentMonth = activeMonth;
+      const { lastDate } = getMonthDateBounds(currentYear, currentMonth);
+      const pickedEndDate = dom.newTaskEndDateInput?.value || "";
+      const endDate = isIsoDateString(pickedEndDate) ? pickedEndDate : lastDate;
+
       const newTask = {
         id: generateTempId("task"),
         taskId: null,
         trackingId: trackingIdByPeriod[getPeriodKey(currentYear, currentMonth)] || null,
         name,
         color: selectedAddColor,
+        endDate,
         checks: {},
       };
 
       getActiveTasks().unshift(newTask);
       saveState();
       dom.newTaskInput.value = "";
+      syncAddEndDateInput();
       renderTaskList();
       showToast(`Đã thêm task "${name}"`);
 
@@ -499,9 +577,11 @@ export function initTrackingPage() {
     dom.taskListEl?.addEventListener("click", (e) => {
       const dayBtn = e.target.closest(".day-box");
       if (dayBtn) {
+        if (dayBtn.disabled) return;
         const { taskId, dateKey, day } = dayBtn.dataset;
         const task = getActiveTasks().find((t) => t.id === taskId);
         if (!task) return;
+        if (dateKey > resolveTaskEndDate(task, activeYear, activeMonth)) return;
         if (!task.checks) task.checks = {};
         if (task.checks[dateKey]) delete task.checks[dateKey];
         else task.checks[dateKey] = true;
