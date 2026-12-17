@@ -1911,6 +1911,10 @@
   background: #3e6c45;
 }
 
+.btn-checkin[hidden] {
+  display: none;
+}
+
 /* 2. Reminder Highlight Banner (Image 2 Design) */
 .home-reminder-banner {
   margin-top: -15px;
@@ -2537,8 +2541,16 @@
 }
 
 @media (max-width: 480px) {
+  .mini-date-card {
+    display: none;
+  }
+
+  .weekly-checkin-strip {
+    display: none;
+  }
+
   .home-notes-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   .schedule-table-head,

@@ -454,6 +454,7 @@ export function initHomePage() {
     editingNoteIdx: null,
     editingScheduleId: null,
     isCheckingIn: false,
+    isDataLoaded: false,
     dayLoadSeq: 0,
   };
 
@@ -551,14 +552,16 @@ export function initHomePage() {
     dom.miniDateCardBtn?.classList.toggle("is-past", !isViewingToday);
 
     if (dom.calendarPickerLabel) {
-      dom.calendarPickerLabel.textContent = isViewingToday
-        ? `Hôm nay · ${formatDateVN(state.selectedDateKey)}`
-        : formatDateVN(state.selectedDateKey);
+      dom.calendarPickerLabel.textContent = formatDateVN(state.selectedDateKey);
     }
     dom.calendarPickerBtn?.classList.toggle("is-past", !isViewingToday);
     if (dom.prevDayBtn) dom.prevDayBtn.disabled = state.selectedDateKey <= bounds.minDateKey;
     if (dom.nextDayBtn) dom.nextDayBtn.disabled = state.selectedDateKey >= bounds.maxDateKey;
-    if (dom.goTodayBtn) dom.goTodayBtn.hidden = isViewingToday;
+    if (dom.goTodayBtn) {
+      dom.goTodayBtn.hidden = false;
+      dom.goTodayBtn.textContent = isViewingToday ? "Hôm nay ✓" : "Hôm nay";
+      dom.goTodayBtn.classList.toggle("is-today-active", isViewingToday);
+    }
 
     if (dom.homeCalendarPopover && !dom.homeCalendarPopover.hidden) {
       renderCalendarPopover();
@@ -569,8 +572,11 @@ export function initHomePage() {
     dom.weekCheckinCount.textContent = `${weekCount}/7 ngày`;
 
     const isSelectedCheckedIn = Boolean(state.dailyByDate[state.selectedDateKey]);
-    dom.checkinTodayBtn.classList.toggle("checked-today", isSelectedCheckedIn);
-    if (!state.isCheckingIn) {
+    if (dom.checkinTodayBtn) {
+      dom.checkinTodayBtn.hidden = !state.isDataLoaded;
+      dom.checkinTodayBtn.classList.toggle("checked-today", isSelectedCheckedIn);
+    }
+    if (!state.isCheckingIn && state.isDataLoaded) {
       dom.checkinBtnLabel.textContent = isSelectedCheckedIn ? "Đã điểm danh ✓" : "Điểm danh";
     }
   }
@@ -1583,6 +1589,7 @@ export function initHomePage() {
       state.pendingTrackingTasks = mapPendingTrackingTasks(pendingTrackingRows);
       state.defaultSchedules = mapDefaultSchedules(defaultSchedRows);
       state.dailyByDate = mapDailiesToDateMap(allDailyRows);
+      state.isDataLoaded = true;
 
       const dateParam = urlParams.get("date");
       const targetDate =

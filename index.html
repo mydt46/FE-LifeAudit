@@ -204,7 +204,7 @@
                 <line x1="8" y1="2" x2="8" y2="6" />
                 <line x1="3" y1="10" x2="21" y2="10" />
               </svg>
-              <span id="calendarPickerLabel">Hôm nay</span>
+              <span id="calendarPickerLabel"></span>
               <svg class="cal-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9" />
@@ -212,7 +212,7 @@
             </button>
             <button type="button" class="cal-nav-btn" id="nextDayBtn" title="Ngày sau"
               aria-label="Xem ngày sau">›</button>
-            <button type="button" class="cal-today-btn" id="goTodayBtn" hidden>Hôm nay</button>
+            <button type="button" class="cal-today-btn" id="goTodayBtn">Hôm nay ✓</button>
 
             <!-- Calendar Dropdown Popover -->
             <div class="home-calendar-popover" id="homeCalendarPopover" role="dialog" aria-label="Chọn ngày xem lịch sử"
@@ -277,7 +277,7 @@
           </div>
 
           <!-- Check-in Action Button -->
-          <button type="button" class="btn-checkin" id="checkinTodayBtn">
+          <button type="button" class="btn-checkin" id="checkinTodayBtn" hidden>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path
