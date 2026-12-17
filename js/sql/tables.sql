@@ -43,6 +43,8 @@ ALTER TABLE public.task_trackings
 ADD COLUMN last_checkin_date DATE;
 ALTER TABLE public.task_trackings
 ADD COLUMN end_date DATE;
+ALTER TABLE public.task_trackings
+ADD COLUMN daily_reminder BOOLEAN DEFAULT FALSE;
 
 -- 5. Bảng CheckinTracking
 CREATE TABLE public.checkin_trackings (

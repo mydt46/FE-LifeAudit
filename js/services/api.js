@@ -739,7 +739,7 @@ export async function fetchTaskTrackings(trackingIds) {
   const data = await runQuery(
     db
       .from(DB_TABLES.TASK_TRACKINGS)
-      .select("task_id, tracking_id, title, task_data, last_checkin_date, end_date, created_at")
+      .select("task_id, tracking_id, title, task_data, last_checkin_date, end_date, daily_reminder, created_at")
       .in("tracking_id", trackingIds)
       .order("task_id", { ascending: true }),
     "fetchTaskTrackings"
@@ -754,9 +754,10 @@ export async function fetchPendingTaskTrackingsToday(userId, todayKey) {
     db
       .from(DB_TABLES.TASK_TRACKINGS)
       .select(
-        "task_id, tracking_id, title, task_data, last_checkin_date, end_date, trackings!inner(user_id, year, month)"
+        "task_id, tracking_id, title, task_data, last_checkin_date, end_date, daily_reminder, trackings!inner(user_id, year, month)"
       )
       .eq("trackings.user_id", userId)
+      .eq("daily_reminder", true)
       .gte("end_date", todayKey)
       .or(`last_checkin_date.lt.${todayKey},last_checkin_date.is.null`)
       .order("task_id", { ascending: true }),

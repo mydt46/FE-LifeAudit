@@ -205,6 +205,7 @@ export function initTrackingPage() {
         task_data: taskData,
         last_checkin_date: computeLastCheckinDate(taskData.checkin_days, year, month),
         end_date: endDate,
+        daily_reminder: Boolean(task.dailyReminder),
       });
     } catch (_) {
       return null;
@@ -220,6 +221,7 @@ export function initTrackingPage() {
         task_data: taskData,
         last_checkin_date: computeLastCheckinDate(taskData.checkin_days, year, month),
         end_date: resolveTaskEndDate(task, year, month),
+        daily_reminder: Boolean(task.dailyReminder),
       })
       .catch(() => {});
   }
@@ -241,6 +243,7 @@ export function initTrackingPage() {
         name: row.title || "",
         color: parsed.hex,
         endDate: isIsoDateString(rawEnd) ? rawEnd : defaultEndDate,
+        dailyReminder: Boolean(row.daily_reminder),
         checks,
       };
     });
@@ -363,6 +366,8 @@ export function initTrackingPage() {
         aria-pressed="${isChecked}" aria-label="${escapeHtml(title)}" ${isDisabled ? "disabled" : ""}></button>`;
     }
 
+    const isReminderOn = Boolean(task.dailyReminder);
+
     return {
       doneCount,
       enabledDaysCount,
@@ -375,6 +380,17 @@ export function initTrackingPage() {
               <button type="button" class="task-text-btn" data-edit-task="${escapeHtml(task.id)}">Sửa</button>
               <button type="button" class="task-text-btn btn-delete ${isConfirming ? "is-confirming" : ""}" data-delete-task="${escapeHtml(task.id)}">
                 ${isConfirming ? "Chắc chắn?" : "Xóa"}
+              </button>
+              <button
+                type="button"
+                class="task-reminder-toggle ${isReminderOn ? "is-on" : ""}"
+                role="switch"
+                aria-checked="${isReminderOn}"
+                data-toggle-reminder="${escapeHtml(task.id)}"
+                title="${isReminderOn ? "Đang bật nhắc hằng ngày trên Trang chủ" : "Bật nhắc hằng ngày trên Trang chủ"}"
+                aria-label="Nhắc hằng ngày trên Trang chủ"
+              >
+                <span class="task-reminder-thumb" aria-hidden="true"></span>
               </button>
             </div>
           </div>
@@ -553,6 +569,7 @@ export function initTrackingPage() {
         name,
         color: selectedAddColor,
         endDate,
+        dailyReminder: false,
         checks: {},
       };
 
@@ -591,6 +608,24 @@ export function initTrackingPage() {
         renderTaskList();
         const label = task.checks[dateKey] ? "Hoàn thành" : "Bỏ đánh dấu";
         showToast(`${label}: ${task.name} (${pad2(day)}/${pad2(activeMonth)})`);
+        return;
+      }
+
+      const reminderBtn = e.target.closest("[data-toggle-reminder]");
+      if (reminderBtn) {
+        const task = getActiveTasks().find((t) => t.id === reminderBtn.dataset.toggleReminder);
+        if (!task) return;
+        task.dailyReminder = !task.dailyReminder;
+        saveState();
+        if (currentUserId != null && task.taskId != null) {
+          api.updateTaskTracking(task.taskId, { daily_reminder: task.dailyReminder }).catch(() => {});
+        }
+        renderTaskList();
+        showToast(
+          task.dailyReminder
+            ? `Đã bật nhắc hằng ngày cho "${task.name}"`
+            : `Đã tắt nhắc hằng ngày cho "${task.name}"`
+        );
         return;
       }
 
