@@ -136,6 +136,14 @@ function buildClockStripHtml() {
   `;
 }
 
+function getDefaultNoteDay(year, month) {
+  const today = getTodayParts();
+  if (month != null && year === today.year && month === today.month) {
+    return today.day;
+  }
+  return 1;
+}
+
 // ---------------------------------------------------------
 // Main Countdown Controller
 // ---------------------------------------------------------
@@ -156,7 +164,7 @@ export function initCountdownPage() {
 
   let activeYear = initialPeriod.year;
   let activeMonth = hasExplicitMonthParam ? initialPeriod.month : null; // 1..12 or null (All)
-  let selectedNoteDay = 1;
+  let selectedNoteDay = getDefaultNoteDay(activeYear, activeMonth);
   let data = loadCountdownState();
   let currentUserId = null;
   let trackingIdByPeriod = {};
@@ -333,6 +341,7 @@ export function initCountdownPage() {
   }
 
   function renderYearView(months) {
+    const today = getTodayParts();
     const totalYearDays = months.reduce((sum, m) => sum + m.days, 0);
     const checkedYear = countCheckedInYear(data.checked, activeYear, months);
     const remainingYear = totalYearDays - checkedYear;
@@ -343,9 +352,10 @@ export function initCountdownPage() {
       for (let d = 1; d <= m.days; d++) allBoxesHtml += buildDayButtonHtml(m.num, d, false);
     });
 
-    const monthlyRemainingLine = months
-      .map((m) => `${m.code}: còn ${m.days - countCheckedInMonth(data.checked, activeYear, m)}d`)
-      .join(", ");
+    const currentMonthCardHtml =
+      activeYear === today.year && months[today.month - 1]
+        ? `<div class="tracking-months-grid">${buildMonthlyCardHtml(months[today.month - 1])}</div>`
+        : "";
 
     dom.gridEl.innerHTML = `
       <article class="countdown-card">
@@ -367,14 +377,13 @@ export function initCountdownPage() {
         </div>
         <div class="day-boxes day-boxes-year" aria-label="${totalYearDays} ngày năm ${activeYear}">${allBoxesHtml}</div>
         <div class="countdown-caption">
-          <span class="countdown-caption-dates">${monthlyRemainingLine}</span>
           <span class="countdown-legend">
             <span class="legend-item"><i class="legend-swatch legend-swatch-empty"></i>Còn lại</span>
             <span class="legend-item"><i class="legend-swatch legend-swatch-checked"></i>Đã hoàn thành (${checkedYear})</span>
           </span>
         </div>
       </article>
-      <div class="tracking-months-grid">${months.map(buildMonthlyCardHtml).join("")}</div>
+      ${currentMonthCardHtml}
     `;
   }
 
@@ -416,12 +425,8 @@ export function initCountdownPage() {
     if (selectedNoteDay > monthObj.days) selectedNoteDay = 1;
 
     let boxesHtml = "";
-    const milestoneDates = [];
     for (let d = 1; d <= monthObj.days; d++) {
       boxesHtml += buildDayButtonHtml(monthObj.num, d, true);
-      if (d === 1 || d % 5 === 0 || d === monthObj.days) {
-        milestoneDates.push(`${pad2(d)}/${pad2(monthObj.num)}`);
-      }
     }
 
     const dayOptionsHtml = Array.from({ length: monthObj.days }, (_, i) => {
@@ -452,7 +457,7 @@ export function initCountdownPage() {
         </div>
         <div class="day-boxes" aria-label="Các ngày trong ${monthObj.label} năm ${activeYear}">${boxesHtml}</div>
         <div class="countdown-caption">
-          <span class="countdown-caption-dates">Các mốc ngày: ${milestoneDates.join(", ")} · Đã hoàn thành ${checkedM}/${monthObj.days} ngày (${pctM}%)</span>
+          <span class="countdown-caption-dates">Đã hoàn thành ${checkedM}/${monthObj.days} ngày (${pctM}%)</span>
           <span class="countdown-legend">
             <span class="legend-item"><i class="legend-swatch legend-swatch-empty"></i>Còn lại (${remM})</span>
             <span class="legend-item"><i class="legend-swatch legend-swatch-checked"></i>Đã hoàn thành (${checkedM})</span>
@@ -525,7 +530,7 @@ export function initCountdownPage() {
     const yearChanged = nextYear !== activeYear;
     activeYear = nextYear;
     activeMonth = nextMonth;
-    selectedNoteDay = 1;
+    selectedNoteDay = getDefaultNoteDay(nextYear, nextMonth);
     render();
     if (yearChanged) {
       loadYearFromSupabase(activeYear);

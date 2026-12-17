@@ -426,6 +426,24 @@ function clampCalendarViewMonth(year, month1Based, bounds) {
   };
 }
 
+function parseTimeToMinutes(hhmm) {
+  if (!hhmm || !String(hhmm).includes(":")) return null;
+  const [h, m] = String(hhmm).split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+function isScheduleOngoingNow(row, nowMinutes) {
+  if (!row || row.isDone) return false;
+  const startMin = parseTimeToMinutes(row.startTime);
+  if (startMin == null) return false;
+  const endMin = parseTimeToMinutes(row.endTime);
+  if (endMin != null && endMin > startMin) {
+    return nowMinutes >= startMin && nowMinutes < endMin;
+  }
+  return nowMinutes >= startMin && nowMinutes < startMin + 60;
+}
+
 // ---------------------------------------------------------
 // Main Home Controller
 // ---------------------------------------------------------
@@ -673,19 +691,31 @@ export function initHomePage() {
       return;
     }
 
+    const isViewingToday = state.selectedDateKey === getTodayKey();
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
     dom.scheduleRowsEl.innerHTML = combined
       .map((row) => {
+        const isCurrent = isViewingToday && isScheduleOngoingNow(row, nowMinutes);
         const classes = ["schedule-row"];
         if (row.isMonthlyPlanner) classes.push("is-monthly-planner");
         if (row.isDone) classes.push("is-done");
+        if (isCurrent) classes.push("is-current");
         const title = row.isMonthlyPlanner
           ? "Lịch từ Monthly Planner · Bấm để chỉnh sửa"
           : "Bấm để chỉnh sửa khung giờ";
+        const liveBadgeHtml = isCurrent
+          ? `<span class="schedule-live-badge"><i class="schedule-live-dot" aria-hidden="true"></i>Đang diễn ra</span>`
+          : "";
         return `
         <div class="${classes.join(" ")}" data-schedule-id="${escapeHtml(row.id)}" title="${title}">
           <div class="schedule-cell-time">${escapeHtml(formatScheduleRange(row.startTime, row.endTime))}</div>
           <div class="schedule-cell-plan">
-            <span class="schedule-plan-main">${escapeHtml(row.plan)}</span>
+            <div class="schedule-plan-head">
+              <span class="schedule-plan-main">${escapeHtml(row.plan)}</span>
+              ${liveBadgeHtml}
+            </div>
             ${row.sub ? `<span class="schedule-plan-sub">${escapeHtml(row.sub)}</span>` : ""}
           </div>
         </div>
@@ -1620,4 +1650,9 @@ export function initHomePage() {
 
   renderAll();
   hydrateHomeFromSupabase();
+  setInterval(() => {
+    if (state.selectedDateKey === getTodayKey()) {
+      renderSchedule();
+    }
+  }, 30000);
 }
