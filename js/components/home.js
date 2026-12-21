@@ -355,6 +355,10 @@ function collectHomeDom() {
     weekCheckinCount: byId("weekCheckinCount"),
     checkinTodayBtn: byId("checkinTodayBtn"),
     checkinBtnLabel: byId("checkinBtnLabel"),
+    checkinChoiceModal: byId("checkinChoiceModal"),
+    checkinChoiceSubtitle: byId("checkinChoiceSubtitle"),
+    checkinChoiceChecklistBtn: byId("checkinChoiceChecklistBtn"),
+    checkinChoiceDefaultBtn: byId("checkinChoiceDefaultBtn"),
     homeCalendarSwitcher: byId("homeCalendarSwitcher"),
     prevDayBtn: byId("prevDayBtn"),
     nextDayBtn: byId("nextDayBtn"),
@@ -887,18 +891,10 @@ export function initHomePage() {
     }
   }
 
-  async function handleCheckinClick() {
+  async function performDefaultCheckin() {
     if (state.isCheckingIn) return;
-    if (state.selectedDateKey > getTodayKey()) {
-      showToast("Không thể điểm danh cho ngày trong tương lai", TIMING_MS.TOAST_LONG);
-      return;
-    }
     if (state.activeDaily) {
       showToast(`Bạn đã điểm danh ngày ${formatDateVN(state.selectedDateKey)} rồi ✓`, TIMING_MS.TOAST_LONG);
-      return;
-    }
-    if (state.currentUserId == null) {
-      showToast("Chưa kết nối được tài khoản Supabase", TIMING_MS.TOAST_LONG);
       return;
     }
 
@@ -922,6 +918,41 @@ export function initHomePage() {
       if (dom.checkinTodayBtn) dom.checkinTodayBtn.disabled = false;
       renderHero();
     }
+  }
+
+  function handleCheckinClick() {
+    if (state.isCheckingIn) return;
+    if (state.selectedDateKey > getTodayKey()) {
+      showToast("Không thể điểm danh cho ngày trong tương lai", TIMING_MS.TOAST_LONG);
+      return;
+    }
+    if (state.activeDaily) {
+      showToast(`Bạn đã điểm danh ngày ${formatDateVN(state.selectedDateKey)} rồi ✓`, TIMING_MS.TOAST_LONG);
+      return;
+    }
+    if (state.currentUserId == null) {
+      showToast("Chưa kết nối được tài khoản Supabase", TIMING_MS.TOAST_LONG);
+      return;
+    }
+
+    if (dom.checkinChoiceSubtitle) {
+      dom.checkinChoiceSubtitle.textContent = `Ngày ${formatDateVN(state.selectedDateKey)}`;
+    }
+    openModal(dom.checkinChoiceModal);
+  }
+
+  function handleCheckinChecklistChoice() {
+    closeModal(dom.checkinChoiceModal);
+    const userIdParam = urlParams.get("user_id");
+    const targetUrl = userIdParam
+      ? `scenario.html?user_id=${encodeURIComponent(userIdParam)}`
+      : "scenario.html";
+    window.location.href = targetUrl;
+  }
+
+  function handleCheckinDefaultChoice() {
+    closeModal(dom.checkinChoiceModal);
+    performDefaultCheckin();
   }
 
   async function syncNoteSlot(dailyId, noteSlot) {
@@ -981,6 +1012,8 @@ export function initHomePage() {
   // --- Event Handlers ---
   function bindHeroEvents() {
     dom.checkinTodayBtn?.addEventListener("click", handleCheckinClick);
+    dom.checkinChoiceChecklistBtn?.addEventListener("click", handleCheckinChecklistChoice);
+    dom.checkinChoiceDefaultBtn?.addEventListener("click", handleCheckinDefaultChoice);
     dom.calendarPickerBtn?.addEventListener("click", toggleCalendarPopover);
     dom.miniDateCardBtn?.addEventListener("click", toggleCalendarPopover);
     dom.homeCalendarPopover?.addEventListener("click", (e) => e.stopPropagation());
@@ -1644,7 +1677,7 @@ export function initHomePage() {
   bindScheduleEvents();
   bindPrioritiesAndTodosEvents();
   bindModals({
-    modals: [dom.homeNoteModal, dom.scheduleModal],
+    modals: [dom.homeNoteModal, dom.scheduleModal, dom.checkinChoiceModal],
     onEscape: closeCalendarPopover,
   });
 

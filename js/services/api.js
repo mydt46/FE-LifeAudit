@@ -789,3 +789,63 @@ export async function deleteTaskTracking(taskId) {
     "deleteTaskTracking"
   );
 }
+
+// ---------------------------------------------------------
+// Personal Notes (Long-term Health, Lifestyle & Life Tips) APIs
+// ---------------------------------------------------------
+export async function fetchPersonalNotesByStatus(userId, isRemembered = false) {
+  if (userId == null) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.PERSONAL_NOTES)
+      .select("id, user_id, title, category, body, link, tags, pinned, is_remembered, created_at")
+      .eq("user_id", userId)
+      .eq("is_remembered", Boolean(isRemembered))
+      .order("pinned", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false }),
+    isRemembered ? "fetchRememberedPersonalNotes" : "fetchAttentionPersonalNotes"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function createPersonalNote(payload) {
+  const db = getSupabaseDb();
+  return runQuery(
+    db
+      .from(DB_TABLES.PERSONAL_NOTES)
+      .insert(payload)
+      .select("id, user_id, title, category, body, link, tags, pinned, is_remembered, created_at")
+      .single(),
+    "createPersonalNote"
+  );
+}
+
+export async function updatePersonalNote(noteId, userId, fields) {
+  if (noteId == null || userId == null) return null;
+  const db = getSupabaseDb();
+  return runQuery(
+    db
+      .from(DB_TABLES.PERSONAL_NOTES)
+      .update(fields)
+      .eq("id", noteId)
+      .eq("user_id", userId)
+      .select("id, user_id, title, category, body, link, tags, pinned, is_remembered, created_at")
+      .single(),
+    "updatePersonalNote"
+  );
+}
+
+export async function deletePersonalNote(noteId, userId) {
+  if (noteId == null || userId == null) return;
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.PERSONAL_NOTES)
+      .delete()
+      .eq("id", noteId)
+      .eq("user_id", userId),
+    "deletePersonalNote"
+  );
+}

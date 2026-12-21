@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Life Audit — Scenario</title>
+  <link rel="icon" type="image/png" href="assets/images/life-m-icon.png" />
+  <link rel="apple-touch-icon" href="assets/images/life-m-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+
+<body data-page="scenario">
+  <div class="app-shell">
+    <!-- Mobile Sidebar Toggle -->
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở menu điều hướng">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+      </svg>
+    </button>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
+      <div class="sidebar-punch-dots" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+
+      <!-- Brand Logo: LIFE | AUDIT -->
+      <a href="index.html" class="brand" aria-label="Life Audit">
+        <svg class="brand-mark" viewBox="0 0 96 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 6.5V33.5H88" stroke="url(#lifeMain)" stroke-width="5.2" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <line x1="33" y1="6.5" x2="33" y2="25.5" stroke="#22B5B5" stroke-width="5.2" stroke-linecap="round" />
+          <path d="M46 25.5V6.5H60.5" stroke="#FF6B4A" stroke-width="5.2" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <line x1="46" y1="16" x2="57.5" y2="16" stroke="#FF6B4A" stroke-width="4.8" stroke-linecap="round" />
+          <path d="M87.5 6.5H73V25.5H87.5" stroke="url(#lifeOrange)" stroke-width="5.2" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <line x1="73" y1="16" x2="84.5" y2="16" stroke="url(#lifeOrange)" stroke-width="4.8" stroke-linecap="round" />
+
+          <defs>
+            <linearGradient id="lifeMain" x1="8" y1="33.5" x2="88" y2="33.5" gradientUnits="userSpaceOnUse">
+              <stop offset="0.15" stop-color="#1E7DF5" />
+              <stop offset="0.5" stop-color="#22B5B5" />
+              <stop offset="1" stop-color="#FF6D4D" />
+            </linearGradient>
+            <linearGradient id="lifeOrange" x1="72" y1="6" x2="89" y2="26" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#FF6348" />
+              <stop offset="1" stop-color="#FF9447" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-text">AUDIT</span>
+      </a>
+
+      <!-- Navigation List -->
+      <nav class="sidebar-nav">
+        <a class="nav-item" href="index.html" data-nav="home">
+          <span class="nav-badge badge-home">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M4 11.2L12 4.8L20 11.2" stroke="#D78932" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <path d="M6.5 10.5V19C6.5 19.6 7 20 7.6 20H16.4C17 20 17.5 19.6 17.5 19V10.5" fill="#FFF8EA"
+                stroke="#C88B44" stroke-width="1.6" />
+              <rect x="10.2" y="13.8" width="3.6" height="6.2" rx="1" fill="#E39A4A" />
+              <circle cx="12" cy="9.8" r="1.3" fill="#F2B85E" />
+            </svg>
+          </span>
+          <span class="nav-label">Home</span>
+        </a>
+
+        <a class="nav-item" href="tracking.html" data-nav="tracking">
+          <span class="nav-badge badge-tracking">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="4.5" width="16" height="15" rx="2.8" fill="#EAF6FF" stroke="#4D8DC2" stroke-width="1.5" />
+              <rect x="7.2" y="12.5" width="2.5" height="4.2" rx="0.8" fill="#5D9FD6" />
+              <rect x="10.8" y="9.8" width="2.5" height="6.9" rx="0.8" fill="#4D8DC2" />
+              <rect x="14.4" y="7.5" width="2.5" height="9.2" rx="0.8" fill="#3B7BB3" />
+            </svg>
+          </span>
+          <span class="nav-label">Tracking</span>
+        </a>
+
+        <a class="nav-item" href="checklist.html" data-nav="checklist">
+          <span class="nav-badge badge-checklist">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <rect x="5" y="4.5" width="14" height="15.5" rx="2.5" fill="#FFF7EE" stroke="#CC8339"
+                stroke-width="1.5" />
+              <path d="M8 9.2L9.4 10.6L11.6 8.2" stroke="#D9832E" stroke-width="1.7" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <line x1="13.4" y1="9.5" x2="16.4" y2="9.5" stroke="#D98F44" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M8 14.2L9.4 15.6L11.6 13.2" stroke="#D9832E" stroke-width="1.7" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <line x1="13.4" y1="14.5" x2="16.4" y2="14.5" stroke="#D98F44" stroke-width="1.6"
+                stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Checklist</span>
+        </a>
+
+        <a class="nav-item" href="planner.html" data-nav="planner">
+          <span class="nav-badge badge-planner">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <rect x="4.5" y="5.5" width="15" height="14" rx="2.5" fill="#F7F0FF" stroke="#8C66BE"
+                stroke-width="1.5" />
+              <line x1="8.5" y1="3.8" x2="8.5" y2="7.2" stroke="#7E57B3" stroke-width="1.8" stroke-linecap="round" />
+              <line x1="15.5" y1="3.8" x2="15.5" y2="7.2" stroke="#7E57B3" stroke-width="1.8" stroke-linecap="round" />
+              <line x1="5" y1="10" x2="19" y2="10" stroke="#A783D6" stroke-width="1.4" />
+              <rect x="7.6" y="12.5" width="3" height="2.6" rx="0.7" fill="#8C66BE" />
+              <rect x="12.2" y="12.5" width="4.2" height="2.6" rx="0.7" fill="#C4A6E8" />
+            </svg>
+          </span>
+          <span class="nav-label">Planner</span>
+        </a>
+
+        <a class="nav-item" href="notes.html" data-nav="notes">
+          <span class="nav-badge badge-notes">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 4.8H18.5V15.2L14.5 19.2H5.5V4.8Z" fill="#FFFDF4" stroke="#B68A24" stroke-width="1.5"
+                stroke-linejoin="round" />
+              <path d="M14.5 19.2V15.2H18.5" stroke="#B68A24" stroke-width="1.5" stroke-linejoin="round" />
+              <line x1="8.5" y1="9" x2="15.5" y2="9" stroke="#C99A2E" stroke-width="1.6" stroke-linecap="round" />
+              <line x1="8.5" y1="12.5" x2="13.5" y2="12.5" stroke="#D9B45A" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Notes</span>
+        </a>
+
+        <button class="nav-item" data-nav="challenge" type="button">
+          <span class="nav-badge badge-challenge">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M7.5 5.5H16.5V10.2C16.5 12.8 14.5 14.8 12 14.8C9.5 14.8 7.5 12.8 7.5 10.2V5.5Z" fill="#F0FCFC"
+                stroke="#3C9A9F" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M7.5 7.2H5.5C5.5 9.6 6.4 11 7.8 11.2" stroke="#3C9A9F" stroke-width="1.5"
+                stroke-linecap="round" />
+              <path d="M16.5 7.2H18.5C18.5 9.6 17.6 11 16.2 11.2" stroke="#3C9A9F" stroke-width="1.5"
+                stroke-linecap="round" />
+              <line x1="12" y1="14.8" x2="12" y2="18.2" stroke="#3C9A9F" stroke-width="1.6" stroke-linecap="round" />
+              <line x1="9" y1="18.5" x2="15" y2="18.5" stroke="#3C9A9F" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Challenge</span>
+        </button>
+
+        <a class="nav-item" href="countdown.html" data-nav="countdown">
+          <span class="nav-badge badge-countdown">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M7.5 4.8H16.5" stroke="#B6556B" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M7.5 19.2H16.5" stroke="#B6556B" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M8.5 5.2V8.2C8.5 9.8 10 11 12 12C14 11 15.5 9.8 15.5 8.2V5.2" fill="#FFF3F5" stroke="#C46278"
+                stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M8.5 18.8V15.8C8.5 14.2 10 13 12 12C14 13 15.5 14.2 15.5 15.8V18.8" fill="#FFF3F5"
+                stroke="#C46278" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M10.4 17.6H13.6L12 15.4L10.4 17.6Z" fill="#D97389" />
+            </svg>
+          </span>
+          <span class="nav-label">Countdown</span>
+        </a>
+
+        <a class="nav-item" href="account.html" data-nav="account">
+          <span class="nav-badge badge-account">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="9" r="3.4" fill="#F3FCF4" stroke="#4D965C" stroke-width="1.6" />
+              <path d="M6.2 18.6C6.7 15.6 9 14 12 14C15 14 17.3 15.6 17.8 18.6" fill="#F3FCF4" stroke="#4D965C"
+                stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Account</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content scenario-main">
+      <!-- Top Scenario Header -->
+      <header class="settings-header-card scenario-header-card">
+        <div class="washi-tape washi-beige" aria-hidden="true"></div>
+
+        <div class="scenario-header-row">
+          <div class="tracking-title-left">
+            <div class="settings-icon-illustration" aria-hidden="true">
+              <svg width="42" height="36" viewBox="0 0 42 36" fill="none">
+                <rect x="4" y="5" width="15" height="26" rx="4" fill="#FFF7EE" stroke="#CC8339" stroke-width="1.6" />
+                <line x1="8" y1="12" x2="15" y2="12" stroke="#D99B5E" stroke-width="1.8" stroke-linecap="round" />
+                <line x1="8" y1="18" x2="15" y2="18" stroke="#D99B5E" stroke-width="1.8" stroke-linecap="round" />
+                <line x1="8" y1="24" x2="13" y2="24" stroke="#E5B78A" stroke-width="1.8" stroke-linecap="round" />
+                <rect x="23" y="5" width="15" height="26" rx="4" fill="#EAF6FF" stroke="#4D8DC2" stroke-width="1.6" />
+                <path d="M27.5 14.5L30.5 11.5L33.5 14.5" stroke="#4D8DC2" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" />
+                <path d="M27.5 21.5L30.5 24.5L33.5 21.5" stroke="#4D8DC2" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="settings-title">Scenario.</h1>
+              <p class="scenario-subtitle" id="scenarioTodayLabel">Thiết lập dữ liệu ngày hôm nay</p>
+            </div>
+          </div>
+
+          <div class="scenario-header-actions">
+            <span class="scenario-ref-badge" id="scenarioMonthRefBadge">Checklist tháng này</span>
+            <a href="index.html" class="scenario-back-link">← Trang chủ</a>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2-Column Split Layout -->
+      <div class="scenario-split-grid">
+        <!-- LEFT COLUMN: Fixed Read-Only Monthly Reference -->
+        <section class="scenario-left-panel" aria-label="Dữ liệu tham khảo tháng này">
+          <div class="scenario-panel-bar">
+            <div>
+              <h2 class="scenario-panel-title">Checklist tháng hiện tại</h2>
+              <p class="scenario-panel-desc" id="scenarioPickModeHint">
+                Chế độ tham khảo · Chuyển sang Slide 2 hoặc Slide 3 để chọn task
+              </p>
+            </div>
+            <span class="scenario-readonly-pill">Cố định</span>
+          </div>
+
+          <!-- 1. Notes (Read-only) -->
+          <article class="scenario-ref-card ref-card-notes">
+            <div class="scenario-ref-head">
+              <div class="scenario-ref-title-wrap">
+                <span class="scenario-ref-icon icon-lavender" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6E529C" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </span>
+                <h3>Notes</h3>
+              </div>
+              <span class="scenario-ref-count" id="scenarioRefNotesCount">0 ghi chú</span>
+            </div>
+            <div class="scenario-ref-notes-box" id="scenarioRefNotesBox">
+              <p class="scenario-empty-note">Đang tải ghi chú tháng này...</p>
+            </div>
+          </article>
+
+          <!-- 2. Goals (Read-only, clickable to select) -->
+          <article class="scenario-ref-card ref-card-goals">
+            <div class="scenario-ref-head">
+              <div class="scenario-ref-title-wrap">
+                <span class="scenario-ref-icon icon-peach" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B66926" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="5" />
+                    <circle cx="12" cy="12" r="1.5" fill="#B66926" />
+                  </svg>
+                </span>
+                <h3>Goals</h3>
+              </div>
+              <span class="scenario-ref-count" id="scenarioRefGoalsCount">0 mục tiêu</span>
+            </div>
+            <div class="scenario-ref-box-list" id="scenarioRefGoalsList"></div>
+          </article>
+
+          <!-- 3. Top 3 Priorities (Read-only, clickable to select) -->
+          <article class="scenario-ref-card ref-card-priorities">
+            <div class="scenario-ref-head">
+              <div class="scenario-ref-title-wrap">
+                <span class="scenario-ref-icon icon-pink" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#AD4F6E" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" />
+                  </svg>
+                </span>
+                <h3>Top 3 Priorities</h3>
+              </div>
+              <span class="scenario-ref-count" id="scenarioRefPrioritiesCount">0/3</span>
+            </div>
+            <div class="scenario-ref-box-list" id="scenarioRefPrioritiesList"></div>
+          </article>
+
+          <!-- 4. To-do list (Read-only, clickable to select) -->
+          <article class="scenario-ref-card ref-card-todos">
+            <div class="scenario-ref-head">
+              <div class="scenario-ref-title-wrap">
+                <span class="scenario-ref-icon icon-sage" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4D7D57" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 11l3 3L22 4" />
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                  </svg>
+                </span>
+                <h3>To-do list</h3>
+              </div>
+              <span class="scenario-ref-count" id="scenarioRefTodosCount">0 việc</span>
+            </div>
+            <div class="scenario-ref-box-list" id="scenarioRefTodosList"></div>
+          </article>
+        </section>
+
+        <!-- RIGHT COLUMN: 3 Vertical Slides + Completion Action -->
+        <section class="scenario-right-panel" aria-label="Tạo dữ liệu cho ngày hôm nay">
+          <div class="scenario-wizard-card">
+            <div class="washi-tape washi-blue" aria-hidden="true"></div>
+
+            <!-- Wizard Top Header -->
+            <div class="scenario-wizard-header">
+              <div>
+                <span class="scenario-step-kicker" id="scenarioStepKicker">TODAY 1 / 3</span>
+                <h2 class="scenario-wizard-title" id="scenarioStepTitle">Notes (FOCUS)</h2>
+              </div>
+            </div>
+
+            <!-- Vertical Slides Stage: Viewport + Right-Centered Vertical Controls -->
+            <div class="scenario-slides-stage">
+              <div class="scenario-slides-viewport">
+                <div class="scenario-slides-track" id="scenarioSlidesTrack">
+                  <!-- SLIDE 1: FOCUS Note Box (2 inputs: Tiêu đề & Ghi chú, tag: FOCUS) -->
+                  <div class="scenario-slide" data-slide-index="0" aria-hidden="false">
+                    <div class="scenario-slide-body">
+                      <div class="scenario-focus-box">
+                        <div class="scenario-focus-box-head">
+                          <span class="scenario-focus-tag">FOCUS</span>
+                          <span class="scenario-focus-hint">Ghi chú trọng tâm cho ngày hôm nay</span>
+                        </div>
+
+                        <div class="scenario-field-group">
+                          <label class="scenario-field-label" for="scenarioFocusTitle">Tiêu đề</label>
+                          <input type="text" id="scenarioFocusTitle" class="scenario-input"
+                            placeholder="Ví dụ: Hoàn thành báo cáo sprint & đọc 30 trang sách..." maxlength="100" />
+                        </div>
+
+                        <div class="scenario-field-group scenario-field-grow">
+                          <label class="scenario-field-label" for="scenarioFocusContent">Ghi chú</label>
+                          <textarea id="scenarioFocusContent" class="scenario-textarea" rows="7"
+                            placeholder="Ghi lại điều quan trọng nhất bạn muốn tập trung, năng lượng hoặc lời nhắc cho hôm nay..."></textarea>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="scenario-slide-footer">
+                      <span class=""></span>
+                      <button type="button" class="btn-save scenario-nav-pill-btn" data-slide-next>
+                        Slide 2: Top 3 Priorities ↓
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- SLIDE 2: Top 3 Priorities -->
+                  <div class="scenario-slide" data-slide-index="1" aria-hidden="true">
+                    <div class="scenario-slide-body">
+                      <div class="scenario-slide-subhead">
+                        <p class="scenario-slide-helper">
+                          Chọn các mục từ cột bên trái để đưa vào <strong>Top 3 Priorities</strong>, hoặc nhập trực tiếp
+                          vào các ô bên dưới.
+                        </p>
+                        <span class="checklist-count-pill" id="scenarioSelectedPrioritiesCount">0/3</span>
+                      </div>
+
+                      <div class="scenario-priorities-slots" id="scenarioPrioritiesSlots"></div>
+                    </div>
+
+                    <div class="scenario-slide-footer">
+                      <button type="button" class="btn-outline-soft scenario-nav-pill-btn" data-slide-prev>
+                        ↑ Slide 1
+                      </button>
+                      <button type="button" class="btn-save scenario-nav-pill-btn" data-slide-next>
+                        Slide 3: To-do list ↓
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- SLIDE 3: To-do list + Hoàn thành button -->
+                  <div class="scenario-slide" data-slide-index="2" aria-hidden="true">
+                    <div class="scenario-slide-body">
+                      <div class="scenario-slide-subhead">
+                        <p class="scenario-slide-helper">
+                          Chọn nhanh công việc từ cột bên trái hoặc thêm mới vào <strong>To-do list</strong> hôm nay.
+                        </p>
+                        <span class="checklist-count-pill" id="scenarioSelectedTodosCount">0 việc</span>
+                      </div>
+
+                      <form class="checklist-add-bar scenario-add-bar" id="scenarioAddTodoForm" autocomplete="off">
+                        <input type="text" id="scenarioNewTodoInput" class="scenario-add-input"
+                          placeholder="Thêm công việc mới cho hôm nay..." maxlength="120" />
+                        <button type="submit" class="scenario-add-btn btn-add-sage">+ Thêm</button>
+                      </form>
+
+                      <ul class="scenario-selected-todos" id="scenarioTodosList"></ul>
+                    </div>
+
+                    <div class="scenario-slide-footer scenario-final-footer">
+                      <button type="button" class="btn-outline-soft scenario-nav-pill-btn" data-slide-prev>
+                        ↑ Slide 2
+                      </button>
+                      <button type="button" class="btn-scenario-complete" id="completeScenarioBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        <span id="completeScenarioBtnLabel">Hoàn thành</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Vertical Slide Controls (Centered on Right of Viewport) -->
+              <div class="scenario-vertical-controls" aria-label="Chuyển đổi slide theo chiều dọc">
+                <button type="button" class="scenario-slide-arrow" id="scenarioSlidePrevBtn" title="Slide trước"
+                  aria-label="Chuyển lên slide trước">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="18 15 12 9 6 15" />
+                  </svg>
+                </button>
+                <div class="scenario-slide-dots" role="tablist" aria-label="Chọn slide">
+                  <button type="button" class="scenario-slide-dot active" data-slide-target="0" role="tab"
+                    aria-selected="true" title="Slide 1: FOCUS">1</button>
+                  <button type="button" class="scenario-slide-dot" data-slide-target="1" role="tab"
+                    aria-selected="false" title="Slide 2: Top 3 Priorities">2</button>
+                  <button type="button" class="scenario-slide-dot" data-slide-target="2" role="tab"
+                    aria-selected="false" title="Slide 3: To-do list">3</button>
+                </div>
+                <button type="button" class="scenario-slide-arrow" id="scenarioSlideNextBtn" title="Slide tiếp theo"
+                  aria-label="Chuyển xuống slide tiếp theo">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Subtle Feedback Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+
+</html>

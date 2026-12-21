@@ -11,6 +11,8 @@ import { initCountdownPage } from "./components/countdown.js";
 import { initTrackingPage } from "./components/tracking.js";
 import { initPlannerPage } from "./components/planner.js";
 import { initChecklistPage } from "./components/checklist.js";
+import { initNotesPage } from "./components/notes.js";
+import { initScenarioPage } from "./components/scenario.js";
 import { initAccountPage } from "./components/account.js";
 
 const PAGE_CONTROLLERS = Object.freeze({
@@ -19,6 +21,8 @@ const PAGE_CONTROLLERS = Object.freeze({
   [PAGE_NAMES.TRACKING]: initTrackingPage,
   [PAGE_NAMES.PLANNER]: initPlannerPage,
   [PAGE_NAMES.CHECKLIST]: initChecklistPage,
+  [PAGE_NAMES.NOTES]: initNotesPage,
+  [PAGE_NAMES.SCENARIO]: initScenarioPage,
   [PAGE_NAMES.ACCOUNT]: initAccountPage,
 });
 
@@ -33,6 +37,8 @@ function detectCurrentPage() {
   if (fileName.includes("tracking")) return PAGE_NAMES.TRACKING;
   if (fileName.includes("planner")) return PAGE_NAMES.PLANNER;
   if (fileName.includes("checklist")) return PAGE_NAMES.CHECKLIST;
+  if (fileName.includes("notes")) return PAGE_NAMES.NOTES;
+  if (fileName.includes("scenario")) return PAGE_NAMES.SCENARIO;
   if (fileName.includes("account")) return PAGE_NAMES.ACCOUNT;
   return PAGE_NAMES.HOME;
 }

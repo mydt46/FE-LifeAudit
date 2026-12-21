@@ -20,6 +20,7 @@ export const API_ENDPOINTS = Object.freeze({
   DAILIES: "/dailies",
   MONTHLIES: "/monthlies",
   NOTES: "/notes",
+  PERSONAL_NOTES: "/personal_notes",
   SCHEDULES: "/schedules",
   TODOS: "/todos",
 });
@@ -33,6 +34,7 @@ export const DB_TABLES = Object.freeze({
   DAILIES: "dailies",
   MONTHLIES: "monthlies",
   NOTES: "notes",
+  PERSONAL_NOTES: "personal_notes",
   SCHEDULES: "schedules",
   TODOS: "todos",
 });
@@ -50,6 +52,7 @@ export const STORAGE_KEYS = Object.freeze({
   PLANNER: "life_audit_planner_v1",
   TRACKING: "life_audit_task_tracking_v1",
   COUNTDOWN: "life_audit_tracking_2027_v1",
+  PERSONAL_NOTES: "life_audit_personal_notes_v1",
   AUTH_TOKEN: "life_audit_auth_token",
 });
 
@@ -59,6 +62,8 @@ export const PAGE_NAMES = Object.freeze({
   TRACKING: "tracking",
   PLANNER: "planner",
   CHECKLIST: "checklist",
+  NOTES: "notes",
+  SCENARIO: "scenario",
   ACCOUNT: "account",
 });
 
@@ -128,6 +133,15 @@ export const PLANNER_CATEGORIES = Object.freeze({
   health: Object.freeze({ label: "Sức khỏe", cls: "cat-health" }),
   important: Object.freeze({ label: "Quan trọng", cls: "cat-important" }),
 });
+
+export const PERSONAL_NOTE_CATEGORIES = Object.freeze([
+  Object.freeze({ value: "Sức khỏe", cls: "pnote-cat-health" }),
+  Object.freeze({ value: "Lối sống", cls: "pnote-cat-lifestyle" }),
+  Object.freeze({ value: "Ăn uống", cls: "pnote-cat-food" }),
+  Object.freeze({ value: "Mua sắm", cls: "pnote-cat-shopping" }),
+  Object.freeze({ value: "Đi lại", cls: "pnote-cat-travel" }),
+  Object.freeze({ value: "Khác", cls: "pnote-cat-other" }),
+]);
 
 export const TRACKING_TASK_COLORS = Object.freeze([
   Object.freeze({ id: "teal", hex: "#23837b", name: "Xanh ngọc" }),

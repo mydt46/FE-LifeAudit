@@ -125,6 +125,19 @@
           <span class="nav-label">Planner</span>
         </a>
 
+        <a class="nav-item" href="notes.html" data-nav="notes">
+          <span class="nav-badge badge-notes">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 4.8H18.5V15.2L14.5 19.2H5.5V4.8Z" fill="#FFFDF4" stroke="#B68A24" stroke-width="1.5"
+                stroke-linejoin="round" />
+              <path d="M14.5 19.2V15.2H18.5" stroke="#B68A24" stroke-width="1.5" stroke-linejoin="round" />
+              <line x1="8.5" y1="9" x2="15.5" y2="9" stroke="#C99A2E" stroke-width="1.6" stroke-linecap="round" />
+              <line x1="8.5" y1="12.5" x2="13.5" y2="12.5" stroke="#D9B45A" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Notes</span>
+        </a>
+
         <button class="nav-item" data-nav="challenge" type="button">
           <span class="nav-badge badge-challenge">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
@@ -514,6 +527,54 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Daily Check-in Mode Choice -->
+  <div class="modal-backdrop" id="checkinChoiceModal" hidden>
+    <div class="modal-card checkin-choice-card" role="dialog" aria-modal="true"
+      aria-labelledby="checkinChoiceModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="checkinChoiceModalTitle">Chọn cách điểm danh</h3>
+          <span class="modal-subtitle" id="checkinChoiceSubtitle"></span>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="checkinChoiceModal" aria-label="Đóng">×</button>
+      </div>
+
+      <p class="checkin-choice-desc">
+        Bạn muốn khởi tạo ngày mới từ Checklist tháng hay điểm danh nhanh với dữ liệu mặc định?
+      </p>
+
+      <div class="checkin-choice-grid">
+        <button type="button" class="checkin-choice-btn choice-checklist" id="checkinChoiceChecklistBtn">
+          <span class="checkin-choice-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="3.5" width="16" height="17" rx="3" fill="#FFF7EE" stroke="#CC8339" stroke-width="1.6" />
+              <path d="M8 9.2L9.6 10.8L12.4 7.8" stroke="#D9832E" stroke-width="1.9" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <line x1="14.2" y1="9.5" x2="17" y2="9.5" stroke="#D98F44" stroke-width="1.7" stroke-linecap="round" />
+              <path d="M8 14.5L9.6 16.1L12.4 13.1" stroke="#539D63" stroke-width="1.9" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <line x1="14.2" y1="14.8" x2="17" y2="14.8" stroke="#85B890" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+          </span>
+          <strong class="checkin-choice-title">Checklist</strong>
+          <span class="checkin-choice-hint">Mở trang Scenario để chọn việc từ Checklist tháng</span>
+        </button>
+
+        <button type="button" class="checkin-choice-btn choice-default" id="checkinChoiceDefaultBtn">
+          <span class="checkin-choice-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" fill="#FFF1EC" stroke="#C44422" stroke-width="1.6" />
+              <path d="M8.5 12.2L10.9 14.6L15.8 9.4" stroke="#C44422" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+          </span>
+          <strong class="checkin-choice-title">Mặc định</strong>
+          <span class="checkin-choice-hint">Điểm danh ngay theo lịch trình &amp; ghi chú mặc định</span>
+        </button>
+      </div>
     </div>
   </div>
 
