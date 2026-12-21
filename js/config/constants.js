@@ -21,6 +21,8 @@ export const API_ENDPOINTS = Object.freeze({
   MONTHLIES: "/monthlies",
   NOTES: "/notes",
   PERSONAL_NOTES: "/personal_notes",
+  CHALLENGES: "/challenges",
+  CHALLENGE_ITEM: "/challenge_item",
   SCHEDULES: "/schedules",
   TODOS: "/todos",
 });
@@ -35,6 +37,8 @@ export const DB_TABLES = Object.freeze({
   MONTHLIES: "monthlies",
   NOTES: "notes",
   PERSONAL_NOTES: "personal_notes",
+  CHALLENGES: "challenges",
+  CHALLENGE_ITEM: "challenge_item",
   SCHEDULES: "schedules",
   TODOS: "todos",
 });
@@ -63,6 +67,7 @@ export const PAGE_NAMES = Object.freeze({
   PLANNER: "planner",
   CHECKLIST: "checklist",
   NOTES: "notes",
+  CHALLENGE: "challenge",
   SCENARIO: "scenario",
   ACCOUNT: "account",
 });
@@ -141,6 +146,18 @@ export const PERSONAL_NOTE_CATEGORIES = Object.freeze([
   Object.freeze({ value: "Mua sắm", cls: "pnote-cat-shopping" }),
   Object.freeze({ value: "Đi lại", cls: "pnote-cat-travel" }),
   Object.freeze({ value: "Khác", cls: "pnote-cat-other" }),
+]);
+
+export const CHALLENGE_DAYS_COUNT = 30;
+
+export const CHALLENGE_CATEGORIES = Object.freeze([
+  Object.freeze({ value: "Lối sống", cls: "chal-cat-lifestyle" }),
+  Object.freeze({ value: "Sức khỏe", cls: "chal-cat-health" }),
+  Object.freeze({ value: "Ăn uống", cls: "chal-cat-food" }),
+  Object.freeze({ value: "Học tập", cls: "chal-cat-study" }),
+  Object.freeze({ value: "Công việc", cls: "chal-cat-work" }),
+  Object.freeze({ value: "Tài chính", cls: "chal-cat-finance" }),
+  Object.freeze({ value: "Khác", cls: "chal-cat-other" }),
 ]);
 
 export const TRACKING_TASK_COLORS = Object.freeze([

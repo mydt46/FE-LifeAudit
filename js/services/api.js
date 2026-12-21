@@ -849,3 +849,115 @@ export async function deletePersonalNote(noteId, userId) {
     "deletePersonalNote"
   );
 }
+
+// ---------------------------------------------------------
+// Challenges & 30-Day Challenge Items APIs
+// ---------------------------------------------------------
+export async function fetchChallenges(userId) {
+  if (userId == null) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.CHALLENGES)
+      .select("challenge_id, user_id, category, title, content, pinned, is_done, count, total, created_at")
+      .eq("user_id", userId)
+      .order("pinned", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("challenge_id", { ascending: false }),
+    "fetchChallenges"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function createChallenge(payload) {
+  const db = getSupabaseDb();
+  return runQuery(
+    db
+      .from(DB_TABLES.CHALLENGES)
+      .insert(payload)
+      .select("challenge_id, user_id, category, title, content, pinned, is_done, count, total, created_at")
+      .single(),
+    "createChallenge"
+  );
+}
+
+export async function updateChallenge(challengeId, userId, fields) {
+  if (challengeId == null || userId == null) return null;
+  const db = getSupabaseDb();
+  return runQuery(
+    db
+      .from(DB_TABLES.CHALLENGES)
+      .update(fields)
+      .eq("challenge_id", challengeId)
+      .eq("user_id", userId)
+      .select("challenge_id, user_id, category, title, content, pinned, is_done, count, total, created_at")
+      .single(),
+    "updateChallenge"
+  );
+}
+
+export async function deleteChallenge(challengeId, userId) {
+  if (challengeId == null || userId == null) return;
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.CHALLENGES)
+      .delete()
+      .eq("challenge_id", challengeId)
+      .eq("user_id", userId),
+    "deleteChallenge"
+  );
+}
+
+export async function fetchChallengeItems(challengeId) {
+  if (challengeId == null) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.CHALLENGE_ITEM)
+      .select("id, challenge_id, day_number, title, image_link, is_done, created_at")
+      .eq("challenge_id", challengeId)
+      .order("day_number", { ascending: true, nullsFirst: false })
+      .order("id", { ascending: true }),
+    "fetchChallengeItems"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function insertChallengeItemsBatch(payloads) {
+  if (!Array.isArray(payloads) || payloads.length === 0) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.CHALLENGE_ITEM)
+      .insert(payloads)
+      .select("id, challenge_id, day_number, title, image_link, is_done, created_at"),
+    "insertChallengeItemsBatch"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function updateChallengeItem(itemId, challengeId, fields) {
+  if (itemId == null || challengeId == null) return null;
+  const db = getSupabaseDb();
+  return runQuery(
+    db
+      .from(DB_TABLES.CHALLENGE_ITEM)
+      .update(fields)
+      .eq("id", itemId)
+      .eq("challenge_id", challengeId)
+      .select("id, challenge_id, day_number, title, image_link, is_done, created_at")
+      .single(),
+    "updateChallengeItem"
+  );
+}
+
+export async function replaceChallengeItems(challengeId, payloads) {
+  if (challengeId == null) return [];
+  const db = getSupabaseDb();
+  await runQuery(
+    db.from(DB_TABLES.CHALLENGE_ITEM).delete().eq("challenge_id", challengeId),
+    "deleteChallengeItemsForReplace"
+  );
+  return insertChallengeItemsBatch(payloads);
+}
