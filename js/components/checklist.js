@@ -5,7 +5,6 @@
 
 import {
   CHECKLIST_PRIORITY_PLACEHOLDERS,
-  MONTHLY_TYPES,
   STORAGE_KEYS,
   SVG_ICONS,
   TIMING_MS,
@@ -135,7 +134,12 @@ export function initChecklistPage() {
     const mKey = getPeriodKey(year, month);
     if (monthlyIdByPeriod[mKey] != null) return monthlyIdByPeriod[mKey];
     if (currentUserId == null) return null;
-    const monthlyId = await api.createMonthly(currentUserId, MONTHLY_TYPES.CHECKLIST, year, month);
+    const existing = await api.fetchMonthlyByPeriod(currentUserId, year, month);
+    if (existing && existing.monthly_id != null) {
+      monthlyIdByPeriod[mKey] = existing.monthly_id;
+      return existing.monthly_id;
+    }
+    const monthlyId = await api.createMonthly(currentUserId, year, month);
     if (monthlyId != null) monthlyIdByPeriod[mKey] = monthlyId;
     return monthlyId;
   }
@@ -267,12 +271,7 @@ export function initChecklistPage() {
         if (seq !== periodLoadSeq) return;
       }
 
-      const monthlyRow = await api.fetchMonthlyByPeriod(
-        currentUserId,
-        MONTHLY_TYPES.CHECKLIST,
-        year,
-        month
-      );
+      const monthlyRow = await api.fetchMonthlyByPeriod(currentUserId, year, month);
       if (seq !== periodLoadSeq) return;
 
       if (monthlyRow && monthlyRow.monthly_id != null) {

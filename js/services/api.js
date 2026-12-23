@@ -557,16 +557,15 @@ export async function deleteTodos(todoIds) {
 }
 
 // ---------------------------------------------------------
-// Monthlies (Planner & Checklist) APIs
+// Monthlies (Planner, Checklist & Sleep) APIs
 // ---------------------------------------------------------
-export async function fetchMonthlies(userId, monthlyType) {
+export async function fetchMonthlies(userId) {
   const db = getSupabaseDb();
   const data = await runQuery(
     db
       .from(DB_TABLES.MONTHLIES)
-      .select("monthly_id, user_id, monthly_type, month, year, created_at")
+      .select("monthly_id, user_id, month, year, created_at")
       .eq("user_id", userId)
-      .eq("monthly_type", monthlyType)
       .order("year", { ascending: true })
       .order("month", { ascending: true }),
     "fetchMonthlies"
@@ -574,14 +573,13 @@ export async function fetchMonthlies(userId, monthlyType) {
   return Array.isArray(data) ? data : [];
 }
 
-export async function fetchMonthlyByPeriod(userId, monthlyType, year, month) {
+export async function fetchMonthlyByPeriod(userId, year, month) {
   const db = getSupabaseDb();
   const data = await runQuery(
     db
       .from(DB_TABLES.MONTHLIES)
-      .select("monthly_id, user_id, monthly_type, month, year, created_at")
+      .select("monthly_id, user_id, month, year, created_at")
       .eq("user_id", userId)
-      .eq("monthly_type", monthlyType)
       .eq("year", year)
       .eq("month", month)
       .limit(1)
@@ -591,12 +589,12 @@ export async function fetchMonthlyByPeriod(userId, monthlyType, year, month) {
   return data || null;
 }
 
-export async function createMonthly(userId, monthlyType, year, month) {
+export async function createMonthly(userId, year, month) {
   const db = getSupabaseDb();
   const data = await runQuery(
     db
       .from(DB_TABLES.MONTHLIES)
-      .insert({ user_id: userId, monthly_type: monthlyType, month, year })
+      .insert({ user_id: userId, month, year })
       .select("monthly_id")
       .single(),
     "createMonthly"
@@ -960,4 +958,56 @@ export async function replaceChallengeItems(challengeId, payloads) {
     "deleteChallengeItemsForReplace"
   );
   return insertChallengeItemsBatch(payloads);
+}
+
+// ---------------------------------------------------------
+// Sleep Tracker APIs (Monthly-based, Multiple Intervals/Day)
+// ---------------------------------------------------------
+export async function fetchSleepRecords(monthlyId) {
+  if (monthlyId == null) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.SLEEP)
+      .select("sleep_id, monthly_id, sleep_date, sleep_start, sleep_end, total, created_at")
+      .eq("monthly_id", monthlyId)
+      .order("sleep_date", { ascending: true })
+      .order("sleep_id", { ascending: true }),
+    "fetchSleepRecords"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function replaceSleepRecordsForDate(monthlyId, sleepDate, intervals) {
+  if (monthlyId == null || !sleepDate) return [];
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.SLEEP)
+      .delete()
+      .eq("monthly_id", monthlyId)
+      .eq("sleep_date", sleepDate),
+    "deleteSleepRecordsForDate"
+  );
+
+  if (!Array.isArray(intervals) || intervals.length === 0) {
+    return [];
+  }
+
+  const payloads = intervals.map((item) => ({
+    monthly_id: monthlyId,
+    sleep_date: sleepDate,
+    sleep_start: item.sleep_start,
+    sleep_end: item.sleep_end,
+    total: item.total,
+  }));
+
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.SLEEP)
+      .insert(payloads)
+      .select("sleep_id, monthly_id, sleep_date, sleep_start, sleep_end, total, created_at"),
+    "insertSleepRecordsForDate"
+  );
+  return Array.isArray(data) ? data : [];
 }

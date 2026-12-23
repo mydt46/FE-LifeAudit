@@ -144,6 +144,10 @@
   background: linear-gradient(145deg, #92d8da, #6fc2c6);
 }
 
+.badge-sleep {
+  background: linear-gradient(145deg, #c7d4f6, #a3b6eb);
+}
+
 .badge-account {
   background: linear-gradient(145deg, #ace0b5, #8bc996);
 }

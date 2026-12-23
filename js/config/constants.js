@@ -23,6 +23,7 @@ export const API_ENDPOINTS = Object.freeze({
   PERSONAL_NOTES: "/personal_notes",
   CHALLENGES: "/challenges",
   CHALLENGE_ITEM: "/challenge_item",
+  SLEEP: "/sleep",
   SCHEDULES: "/schedules",
   TODOS: "/todos",
 });
@@ -39,13 +40,9 @@ export const DB_TABLES = Object.freeze({
   PERSONAL_NOTES: "personal_notes",
   CHALLENGES: "challenges",
   CHALLENGE_ITEM: "challenge_item",
+  SLEEP: "sleep",
   SCHEDULES: "schedules",
   TODOS: "todos",
-});
-
-export const MONTHLY_TYPES = Object.freeze({
-  PLANNER: "PLANNER",
-  CHECKLIST: "CHECKLIST",
 });
 
 export const STORAGE_KEYS = Object.freeze({
@@ -68,6 +65,7 @@ export const PAGE_NAMES = Object.freeze({
   CHECKLIST: "checklist",
   NOTES: "notes",
   CHALLENGE: "challenge",
+  SLEEP: "sleep",
   SCENARIO: "scenario",
   ACCOUNT: "account",
 });

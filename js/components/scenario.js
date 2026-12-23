@@ -6,7 +6,6 @@
 
 import {
   HOME_PRIORITY_PLACEHOLDERS,
-  MONTHLY_TYPES,
   STORAGE_KEYS,
   TIMING_MS,
 } from "../config/constants.js";
@@ -698,7 +697,6 @@ export function initScenarioPage() {
       state.currentUserId = await api.resolveCurrentUserId(urlParams.get("user_id"));
       const monthlyRow = await api.fetchMonthlyByPeriod(
         state.currentUserId,
-        MONTHLY_TYPES.CHECKLIST,
         todayParts.year,
         todayParts.month
       );

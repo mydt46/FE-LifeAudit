@@ -5072,3 +5072,527 @@ a.pnote-extra-chip:hover {
     padding: 5px 4px;
   }
 }
+
+/* =========================================================
+   SLEEP TRACKER PAGE (Minimalist Bullet-Journal Design)
+   ========================================================= */
+.sleep-main {
+  gap: 20px;
+}
+
+.sleep-sheet-card {
+  background: #fffefb;
+  border: 1.5px solid #dfd7c8;
+  border-radius: 24px;
+  padding: 24px 26px 26px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sleep-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid #2b2520;
+}
+
+.sleep-sheet-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.sleep-stamp-box {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border: 1.8px solid #26211d;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #26211d;
+  background: #ffffff;
+}
+
+.sleep-stats-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sleep-stat-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f6f3ec;
+  border: 1px solid #e5ddd0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-stat-pill strong {
+  color: var(--ink-primary);
+  font-weight: 800;
+}
+
+.sleep-sheet-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.sleep-month-signature {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px;
+  border: 1.5px solid #2b2520;
+}
+
+.sleep-month-prefix {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #5b544c;
+}
+
+.sleep-month-script {
+  font-size: 15px;
+  font-weight: 800;
+  font-style: italic;
+  color: #c24b82;
+  padding: 0 4px;
+}
+
+.sleep-time-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f3efe6;
+  border: 1px solid #e2d9c8;
+  gap: 2px;
+}
+
+.sleep-time-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.sleep-time-btn.active {
+  background: #2b2520;
+  color: #ffffff;
+}
+
+/* Section Headers inside Sleep Sheet */
+.sleep-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.sleep-block-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sleep-block-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #4b433b;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f3efe7;
+}
+
+.sleep-block-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.sleep-tracker-hint {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.sleep-chart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.sleep-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-line-rose {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+  background: #c84f86;
+}
+
+.legend-line-target {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed #7aa9c9;
+}
+
+/* 1. Daily Total Sleep Hours SVG Chart */
+.sleep-chart-block {
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid #2b2520;
+}
+
+.sleep-chart-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.sleep-chart-canvas {
+  min-width: 780px;
+  position: relative;
+}
+
+.sleep-chart-svg {
+  width: 100%;
+  height: 175px;
+  display: block;
+}
+
+.sleep-chart-point {
+  cursor: pointer;
+  transition: r 0.14s ease, fill 0.14s ease;
+}
+
+.sleep-chart-point:hover {
+  r: 6;
+}
+
+.sleep-chart-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 10;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #2b2520;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(38, 33, 29, 0.24);
+  transform: translate(-50%, -115%);
+}
+
+.sleep-chart-tooltip[hidden] {
+  display: none;
+}
+
+/* 2. Dotted Multi-Interval Sleep Tracker Grid */
+.sleep-drag-status {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #eef6fc;
+  border: 1px solid #cce2f2;
+  color: #2f6c96;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-grid-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.sleep-grid-table {
+  min-width: 820px;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x;
+}
+
+.sleep-grid-row {
+  display: grid;
+  grid-template-columns: 58px repeat(var(--sleep-days, 31), minmax(24px, 1fr));
+  align-items: center;
+}
+
+.sleep-grid-header-row {
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1.5px solid #2b2520;
+}
+
+.sleep-grid-corner {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #5b544c;
+  padding-left: 4px;
+}
+
+.sleep-day-head-btn {
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #2c2621;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.sleep-day-head-btn:hover {
+  background: #eef6fc;
+  color: #2a6a96;
+}
+
+.sleep-day-head-btn.is-today {
+  background: #26211d;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.sleep-day-head-btn.has-sleep {
+  color: #266794;
+}
+
+.sleep-day-head-btn.is-today.has-sleep {
+  color: #ffffff;
+}
+
+.sleep-hour-row {
+  height: 22px;
+}
+
+.sleep-hour-row.is-midnight {
+  border-top: 1px dashed rgba(43, 37, 32, 0.24);
+}
+
+.sleep-hour-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #524b44;
+  font-variant-numeric: tabular-nums;
+  padding-right: 10px;
+  text-align: right;
+  line-height: 1;
+}
+
+.sleep-slot-cell {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sleep-slot-cell.is-today-col {
+  background: rgba(150, 205, 232, 0.09);
+}
+
+.sleep-slot-cell:hover {
+  background: rgba(132, 194, 226, 0.2);
+}
+
+/* Minimalist Bullet-Journal Dot */
+.sleep-slot-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #878078;
+  position: relative;
+  z-index: 2;
+  transition: background 0.12s ease;
+}
+
+/* Sky-Blue Vertical Sleep Bar (Matching Reference Image) */
+.sleep-slot-cell.is-asleep::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  background: #8ec9e6;
+  z-index: 1;
+  transition: background 0.12s ease;
+}
+
+.sleep-slot-cell.is-asleep:hover::before {
+  background: #73b9dc;
+}
+
+.sleep-slot-cell.is-asleep.is-run-start::before {
+  top: 2px;
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
+}
+
+.sleep-slot-cell.is-asleep.is-run-end::before {
+  bottom: 2px;
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+
+.sleep-slot-cell.is-asleep .sleep-slot-dot {
+  background: #2f6c94;
+}
+
+/* Daily Total Footer Row */
+.sleep-grid-footer-row {
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid #dfd7c8;
+}
+
+.sleep-day-total-cell {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #a69d92;
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-day-total-cell.has-value {
+  color: #2f6c94;
+  font-weight: 800;
+}
+
+.sleep-day-total-cell.is-good {
+  color: #2d7548;
+}
+
+/* Sleep Day Intervals Modal */
+.sleep-day-modal-card {
+  max-width: 460px;
+}
+
+.sleep-modal-intervals-wrap {
+  margin-bottom: 16px;
+}
+
+.sleep-intervals-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.sleep-interval-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: #eef6fc;
+  border: 1px solid #cce2f2;
+}
+
+.sleep-interval-range {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #235375;
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-interval-hours {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #2f6c94;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.sleep-interval-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sleep-interval-del-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(43, 37, 32, 0.08);
+  color: var(--ink-secondary);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sleep-interval-del-btn:hover {
+  background: #d9534f;
+  color: #ffffff;
+}
+
+.sleep-interval-empty {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #faf7f0;
+  border: 1px dashed #ded6c8;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.sleep-interval-add-form {
+  padding-top: 12px;
+  border-top: 1px dashed rgba(122, 103, 69, 0.25);
+}
+
+@media (max-width: 640px) {
+  .sleep-sheet-card {
+    padding: 18px 14px 20px;
+  }
+}

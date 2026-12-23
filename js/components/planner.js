@@ -3,7 +3,6 @@
    ========================================================= */
 
 import {
-  MONTHLY_TYPES,
   PLANNER_CATEGORIES,
   STORAGE_KEYS,
   TIMING_MS,
@@ -116,7 +115,12 @@ export function initPlannerPage() {
     const pKey = getPeriodKey(year, month);
     if (monthlyIdByPeriod[pKey] != null) return monthlyIdByPeriod[pKey];
     if (currentUserId == null) return null;
-    const monthlyId = await api.createMonthly(currentUserId, MONTHLY_TYPES.PLANNER, year, month);
+    const existing = await api.fetchMonthlyByPeriod(currentUserId, year, month);
+    if (existing && existing.monthly_id != null) {
+      monthlyIdByPeriod[pKey] = existing.monthly_id;
+      return existing.monthly_id;
+    }
+    const monthlyId = await api.createMonthly(currentUserId, year, month);
     if (monthlyId != null) monthlyIdByPeriod[pKey] = monthlyId;
     return monthlyId;
   }
@@ -173,12 +177,7 @@ export function initPlannerPage() {
         if (seq !== periodLoadSeq) return;
       }
 
-      const monthlyRow = await api.fetchMonthlyByPeriod(
-        currentUserId,
-        MONTHLY_TYPES.PLANNER,
-        year,
-        month
-      );
+      const monthlyRow = await api.fetchMonthlyByPeriod(currentUserId, year, month);
       if (seq !== periodLoadSeq) return;
 
       if (monthlyRow && monthlyRow.monthly_id != null) {
