@@ -132,6 +132,25 @@ function mapSleepRowsToMonthSlots(rows, year, month) {
   return byDay;
 }
 
+function cloneMonthSlots(sourceSlots) {
+  const copy = {};
+  Object.keys(sourceSlots || {}).forEach((dayKey) => {
+    copy[dayKey] = new Set(sourceSlots[dayKey]);
+  });
+  return copy;
+}
+
+function areSlotSetsEqual(setA, setB) {
+  const sizeA = setA ? setA.size : 0;
+  const sizeB = setB ? setB.size : 0;
+  if (sizeA !== sizeB) return false;
+  if (sizeA === 0) return true;
+  for (const val of setA) {
+    if (!setB.has(val)) return false;
+  }
+  return true;
+}
+
 function computeHourRangeSlots(startHour, endHour) {
   const s = ((Number(startHour) % 24) + 24) % 24;
   const e = ((Number(endHour) % 24) + 24) % 24;
@@ -163,6 +182,8 @@ function collectSleepDom() {
     timeFormatBtns: qsa("#sleepTimeSystemToggle .sleep-time-btn"),
     chartWrap: byId("sleepHoursChartWrap"),
     dragStatusEl: byId("sleepDragStatus"),
+    confirmBtn: byId("sleepConfirmBtn"),
+    resetBtn: byId("sleepResetBtn"),
     gridTable: byId("sleepGridTable"),
     dayModal: byId("sleepDayModal"),
     dayModalTitle: byId("sleepDayModalTitle"),
@@ -191,8 +212,10 @@ export function initSleepPage() {
     timeFormat: "24h",
     monthlyIdByPeriod: {},
     daySlots: mapSleepRowsToMonthSlots([], initialPeriod.year, initialPeriod.month),
+    savedDaySlots: mapSleepRowsToMonthSlots([], initialPeriod.year, initialPeriod.month),
     periodLoadSeq: 0,
     editingDay: null,
+    isSavingPending: false,
     drag: {
       active: false,
       day: null,
@@ -201,6 +224,31 @@ export function initSleepPage() {
       changed: false,
     },
   };
+
+  function getDirtyDays() {
+    const daysInMonth = getDaysInMonth(state.activeYear, state.activeMonth);
+    const dirty = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      if (!areSlotSetsEqual(state.daySlots[d], state.savedDaySlots[d])) {
+        dirty.push(d);
+      }
+    }
+    return dirty;
+  }
+
+  function renderPendingControls() {
+    const dirtyDays = getDirtyDays();
+    const hasPending = dirtyDays.length > 0;
+    if (dom.confirmBtn) {
+      dom.confirmBtn.hidden = !hasPending;
+      dom.confirmBtn.disabled = state.isSavingPending;
+      dom.confirmBtn.textContent = state.isSavingPending ? "Đang lưu..." : "Xác nhận";
+    }
+    if (dom.resetBtn) {
+      dom.resetBtn.hidden = !hasPending;
+      dom.resetBtn.disabled = state.isSavingPending;
+    }
+  }
 
   function getActivePeriodKey() {
     return getPeriodKey(state.activeYear, state.activeMonth);
@@ -240,18 +288,72 @@ export function initSleepPage() {
 
     try {
       const monthlyId = await ensureSleepMonthlyId(year, month);
-      if (monthlyId == null) return;
+      if (monthlyId == null) return false;
       await api.replaceSleepRecordsForDate(monthlyId, sleepDate, intervals);
+      state.savedDaySlots[day] = new Set(state.daySlots[day]);
+      return true;
     } catch (_) {
       showToast("Không thể lưu dữ liệu giấc ngủ lên Supabase", TIMING_MS.TOAST_LONG);
+      return false;
     }
+  }
+
+  async function handleConfirmPending() {
+    if (state.isSavingPending) return;
+    const dirtyDays = getDirtyDays();
+    if (dirtyDays.length === 0) return;
+
+    if (state.currentUserId == null) {
+      showToast("Chưa kết nối được tài khoản Supabase", TIMING_MS.TOAST_LONG);
+      return;
+    }
+
+    state.isSavingPending = true;
+    renderPendingControls();
+
+    try {
+      const monthlyId = await ensureSleepMonthlyId(state.activeYear, state.activeMonth);
+      if (monthlyId == null) return;
+
+      await Promise.all(
+        dirtyDays.map((day) => {
+          const sleepDate = formatDateKey(state.activeYear, state.activeMonth, day);
+          const intervals = slotsToIntervals(state.daySlots[day]);
+          return api.replaceSleepRecordsForDate(monthlyId, sleepDate, intervals);
+        })
+      );
+
+      state.savedDaySlots = cloneMonthSlots(state.daySlots);
+      if (dom.dragStatusEl) {
+        dom.dragStatusEl.textContent = "Đã lưu thay đổi ✓";
+      }
+      showToast("Đã lưu khoảng thời gian ngủ ✓");
+    } catch (_) {
+      showToast("Không thể lưu dữ liệu giấc ngủ lên Supabase", TIMING_MS.TOAST_LONG);
+    } finally {
+      state.isSavingPending = false;
+      renderPendingControls();
+    }
+  }
+
+  function handleResetPending() {
+    if (state.isSavingPending) return;
+    state.daySlots = cloneMonthSlots(state.savedDaySlots);
+    if (dom.dragStatusEl) {
+      dom.dragStatusEl.textContent = "Sẵn sàng ghi nhận";
+    }
+    renderAll();
+    showToast("Đã đặt lại các thay đổi chưa lưu", TIMING_MS.TOAST_SHORT);
   }
 
   async function loadPeriodData(year, month) {
     const seq = ++state.periodLoadSeq;
     state.activeYear = year;
     state.activeMonth = month;
-    state.daySlots = mapSleepRowsToMonthSlots([], year, month);
+    const emptySlots = mapSleepRowsToMonthSlots([], year, month);
+    state.daySlots = cloneMonthSlots(emptySlots);
+    state.savedDaySlots = cloneMonthSlots(emptySlots);
+    if (dom.dragStatusEl) dom.dragStatusEl.textContent = "Sẵn sàng ghi nhận";
     renderAll();
 
     try {
@@ -266,7 +368,9 @@ export function initSleepPage() {
         state.monthlyIdByPeriod[key] = monthlyRow.monthly_id;
         const rows = await api.fetchSleepRecords(monthlyRow.monthly_id);
         if (seq !== state.periodLoadSeq) return;
-        state.daySlots = mapSleepRowsToMonthSlots(rows, year, month);
+        const mapped = mapSleepRowsToMonthSlots(rows, year, month);
+        state.daySlots = cloneMonthSlots(mapped);
+        state.savedDaySlots = cloneMonthSlots(mapped);
       } else {
         delete state.monthlyIdByPeriod[key];
       }
@@ -514,6 +618,7 @@ export function initSleepPage() {
     renderHeaderAndStats();
     renderHoursChart();
     renderDottedTrackerGrid();
+    renderPendingControls();
   }
 
   // --- Day Intervals Modal ---
@@ -593,21 +698,17 @@ export function initSleepPage() {
     renderDottedTrackerGrid();
     renderHeaderAndStats();
     renderHoursChart();
+    renderPendingControls();
     updateDragStatusForDay(day);
   }
 
   function finishDrag() {
     if (!state.drag.active) return;
-    const day = state.drag.day;
-    const changed = state.drag.changed;
     state.drag.active = false;
     state.drag.day = null;
     state.drag.lastSlotIdx = null;
     state.drag.changed = false;
-
-    if (changed && day != null) {
-      persistDaySleep(day);
-    }
+    renderPendingControls();
   }
 
   // --- Event Bindings ---
@@ -709,6 +810,9 @@ export function initSleepPage() {
       state.drag.lastSlotIdx = slotIdx;
     });
 
+    dom.confirmBtn?.addEventListener("click", handleConfirmPending);
+    dom.resetBtn?.addEventListener("click", handleResetPending);
+
     window.addEventListener("pointerup", finishDrag);
     window.addEventListener("pointercancel", finishDrag);
   }
@@ -729,7 +833,7 @@ export function initSleepPage() {
       renderAll();
       renderDayModalContent();
       updateDragStatusForDay(day);
-      persistDaySleep(day);
+      persistDaySleep(day).then(() => renderPendingControls());
       showToast("Đã xóa khoảng giờ ngủ");
     });
 
@@ -750,7 +854,7 @@ export function initSleepPage() {
       renderAll();
       renderDayModalContent();
       updateDragStatusForDay(day);
-      persistDaySleep(day);
+      persistDaySleep(day).then(() => renderPendingControls());
       showToast("Đã thêm khung giờ ngủ ✓");
     });
 
@@ -761,7 +865,7 @@ export function initSleepPage() {
       renderAll();
       renderDayModalContent();
       updateDragStatusForDay(day);
-      persistDaySleep(day);
+      persistDaySleep(day).then(() => renderPendingControls());
       showToast(`Đã xóa dữ liệu giấc ngủ ngày ${pad2(day)}/${pad2(state.activeMonth)}`);
     });
 

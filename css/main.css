@@ -5321,6 +5321,13 @@ a.pnote-extra-chip:hover {
 }
 
 /* 2. Dotted Multi-Interval Sleep Tracker Grid */
+.sleep-tracker-status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .sleep-drag-status {
   padding: 4px 11px;
   border-radius: 999px;
@@ -5330,6 +5337,53 @@ a.pnote-extra-chip:hover {
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.sleep-pending-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.sleep-pending-btn[hidden] {
+  display: none;
+}
+
+.sleep-pending-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.sleep-pending-btn.btn-confirm {
+  border: 1px solid #2e754c;
+  background: #3a8559;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(58, 133, 89, 0.22);
+}
+
+.sleep-pending-btn.btn-confirm:hover:not(:disabled) {
+  background: #2f704a;
+  transform: translateY(-1px);
+}
+
+.sleep-pending-btn.btn-reset {
+  border: 1px solid #e0d6c6;
+  background: #ffffff;
+  color: var(--ink-secondary);
+}
+
+.sleep-pending-btn.btn-reset:hover:not(:disabled) {
+  background: #fff4f4;
+  border-color: #e4b5b5;
+  color: #b83b3b;
 }
 
 .sleep-grid-scroll {
@@ -5348,7 +5402,7 @@ a.pnote-extra-chip:hover {
 
 .sleep-grid-row {
   display: grid;
-  grid-template-columns: 58px repeat(var(--sleep-days, 31), minmax(24px, 1fr));
+  grid-template-columns: 45px repeat(var(--sleep-days, 31), minmax(24px, 1fr));
   align-items: center;
 }
 
@@ -5359,6 +5413,16 @@ a.pnote-extra-chip:hover {
 }
 
 .sleep-grid-corner {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+  background: #fffefb;
+  box-shadow: 2px 0 4px rgba(43, 37, 32, 0.04);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -5417,6 +5481,15 @@ a.pnote-extra-chip:hover {
 }
 
 .sleep-hour-label {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: #fffefb;
+  box-shadow: 2px 0 4px rgba(43, 37, 32, 0.04);
   font-size: 10.5px;
   font-weight: 700;
   color: #524b44;
@@ -5424,10 +5497,11 @@ a.pnote-extra-chip:hover {
   padding-right: 10px;
   text-align: right;
   line-height: 1;
-  transition: color 0.12s ease;
+  transition: color 0.12s ease, background-color 0.12s ease;
 }
 
 .sleep-hour-row:hover .sleep-hour-label {
+  background: #f1f7fb;
   color: #c24b82;
   font-weight: 800;
   font-size: 12px;
