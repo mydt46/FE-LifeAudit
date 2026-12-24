@@ -44,7 +44,7 @@
   justify-content: center;
   gap: 10px;
   text-decoration: none;
-  padding: 6px 4px 26px;
+  padding: 0px 4px 16px;
 }
 
 .brand-mark {
@@ -71,7 +71,6 @@
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
 .nav-item {
@@ -146,6 +145,10 @@
 
 .badge-sleep {
   background: linear-gradient(145deg, #c7d4f6, #a3b6eb);
+}
+
+.badge-cleaning {
+  background: linear-gradient(145deg, #bfe8df, #96d6c9);
 }
 
 .badge-account {

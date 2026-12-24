@@ -5363,7 +5363,7 @@ a.pnote-extra-chip:hover {
   font-weight: 800;
   letter-spacing: 0.1em;
   color: #5b544c;
-  padding-left: 4px;
+  text-align: end;
 }
 
 .sleep-day-head-btn {
@@ -5404,6 +5404,12 @@ a.pnote-extra-chip:hover {
 
 .sleep-hour-row {
   height: 22px;
+  border-radius: 6px;
+  transition: background-color 0.12s ease;
+}
+
+.sleep-hour-row:hover {
+  background: rgba(142, 201, 230, 0.12);
 }
 
 .sleep-hour-row.is-midnight {
@@ -5418,6 +5424,13 @@ a.pnote-extra-chip:hover {
   padding-right: 10px;
   text-align: right;
   line-height: 1;
+  transition: color 0.12s ease;
+}
+
+.sleep-hour-row:hover .sleep-hour-label {
+  color: #c24b82;
+  font-weight: 800;
+  font-size: 12px;
 }
 
 .sleep-slot-cell {
@@ -5594,5 +5607,892 @@ a.pnote-extra-chip:hover {
 @media (max-width: 640px) {
   .sleep-sheet-card {
     padding: 18px 14px 20px;
+  }
+}
+
+/* =========================================================
+   CLEANING CHECKLIST PAGE (Pastel Poster Layout)
+   ========================================================= */
+.cleaning-main {
+  gap: 12px;
+}
+
+.cleaning-header-motto {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #8c7b72;
+}
+
+.cleaning-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cleaning-today-btn {
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1.5px solid #dfd5c5;
+  background: #ffffff;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-btn);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.cleaning-today-btn:hover {
+  background: #fdf9f2;
+  border-color: var(--accent-olive);
+  transform: translateY(-1px);
+}
+
+.cleaning-today-btn.is-today-active {
+  background: var(--accent-olive);
+  border-color: var(--accent-olive);
+  color: #ffffff;
+}
+
+/* Week Switcher Bar */
+.cleaning-week-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 18px;
+  border-radius: 18px;
+  background: #fffdf8;
+  border: 1.5px solid #e6ddd0;
+  box-shadow: var(--shadow-soft);
+}
+
+.cleaning-week-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cleaning-week-range {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cleaning-week-scope-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f5f1e8;
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.cleaning-week-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cleaning-week-arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid #e3dacb;
+  background: #ffffff;
+  color: var(--ink-primary);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.cleaning-week-arrow:hover {
+  background: #f5efe4;
+  border-color: #d2c4ad;
+}
+
+.cleaning-week-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #f6f2e9;
+  border: 1px solid #e5dccd;
+  flex-wrap: wrap;
+}
+
+.cleaning-week-pill {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cleaning-week-pill:hover:not(.active) {
+  background: rgba(122, 103, 69, 0.1);
+  color: var(--ink-primary);
+}
+
+.cleaning-week-pill.active {
+  background: var(--accent-olive);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(122, 103, 69, 0.25);
+}
+
+/* Grid Rows matching Reference Poster */
+.cleaning-row-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.cleaning-row-mid,
+.cleaning-row-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+/* Shared Cleaning Card Shell */
+.cleaning-card {
+  background: #fffefb;
+  border: 1.5px solid #e5ddd0;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.cleaning-card-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1.5px solid rgba(43, 37, 32, 0.08);
+}
+
+.cleaning-card-banner h2,
+.cleaning-notes-head h2 {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #2b2520;
+}
+
+.cleaning-banner-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.banner-sage {
+  background: #e8f1e4;
+}
+
+.banner-pink {
+  background: #f9e6ec;
+}
+
+.banner-butter {
+  background: #fbf0cf;
+}
+
+.banner-mint {
+  background: #e5f3ea;
+}
+
+.banner-sky {
+  background: #e1eef8;
+}
+
+.banner-lavender {
+  background: #ede6f7;
+}
+
+.cleaning-flower-badge {
+  color: #d67a93;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.cleaning-heart-accent {
+  color: #d46a87;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cleaning-card-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(43, 37, 32, 0.09);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cleaning-card-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+/* 1. Daily Checklist Table */
+.cleaning-daily-scroll {
+  overflow-x: auto;
+}
+
+.cleaning-daily-table {
+  min-width: 410px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cleaning-daily-head,
+.cleaning-daily-row {
+  display: grid;
+  grid-template-columns: minmax(145px, 1fr) repeat(7, 30px) 22px;
+  align-items: center;
+  gap: 4px;
+}
+
+.cleaning-daily-head {
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(122, 103, 69, 0.22);
+}
+
+.cleaning-daily-day-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.cleaning-daily-day-col span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #5c534b;
+}
+
+.cleaning-daily-day-col small {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #9b9084;
+  font-variant-numeric: tabular-nums;
+}
+
+.cleaning-daily-day-col.is-today span,
+.cleaning-daily-day-col.is-today small {
+  color: #c24b7c;
+  font-weight: 800;
+}
+
+.cleaning-daily-row {
+  padding: 5px 4px;
+  border-radius: 10px;
+  transition: background 0.14s ease;
+}
+
+.cleaning-daily-row:hover {
+  background: #f8f6f0;
+}
+
+.cleaning-task-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cleaning-mini-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #f5f2ea;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.cleaning-task-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.cleaning-task-label.is-done {
+  text-decoration: line-through;
+  color: #988e83;
+}
+
+/* Crisp Square Poster Checkboxes */
+.cleaning-check-box {
+  width: 21px;
+  height: 21px;
+  margin: 0 auto;
+  border-radius: 6px;
+  border: 1.7px solid #bdb2a4;
+  background: #ffffff;
+  color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.cleaning-check-box:hover {
+  border-color: #6b8e67;
+  transform: scale(1.06);
+}
+
+.cleaning-check-box.is-checked {
+  background: #5c9462;
+  border-color: #5c9462;
+  color: #ffffff;
+}
+
+.cleaning-check-box.box-pink.is-checked {
+  background: #d46b8b;
+  border-color: #d46b8b;
+}
+
+.cleaning-check-box.box-butter.is-checked {
+  background: #c88c34;
+  border-color: #c88c34;
+}
+
+.cleaning-check-box.box-sky.is-checked {
+  background: #4d8dc2;
+  border-color: #4d8dc2;
+}
+
+.cleaning-del-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #b5aaa0;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.45;
+  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.cleaning-daily-row:hover .cleaning-del-btn,
+.cleaning-check-row:hover .cleaning-del-btn,
+.cleaning-room-item:hover .cleaning-del-btn,
+.cleaning-supply-item:hover .cleaning-del-btn,
+.cleaning-del-btn:focus-visible {
+  opacity: 1;
+}
+
+.cleaning-del-btn:hover {
+  background: #fceaea;
+  color: #c23b3b;
+}
+
+/* 2. Weekly Checklist + "WEEK OF:" Panel */
+.cleaning-weekly-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 142px;
+  flex: 1;
+}
+
+.cleaning-weekly-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cleaning-week-of-panel {
+  border-left: 1.5px solid #f0dde3;
+  background: linear-gradient(180deg, #fdf3f6 0%, #fffafb 100%);
+  padding: 18px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+}
+
+.week-of-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #6b575d;
+}
+
+.week-of-value {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #b54f70;
+  padding-bottom: 5px;
+  border-bottom: 1.5px solid #dec3cc;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-of-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #937d84;
+}
+
+.week-of-vase {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+/* Weekly & Monthly Check Lists */
+.cleaning-check-list,
+.cleaning-monthly-grid,
+.cleaning-supplies-list,
+.cleaning-room-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cleaning-monthly-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+
+.cleaning-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  border-bottom: 1px dashed rgba(122, 103, 69, 0.14);
+}
+
+.cleaning-check-row:hover {
+  background: #faf8f3;
+}
+
+.cleaning-check-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Inline Add Forms */
+.cleaning-inline-add {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cleaning-inline-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1.3px solid #e2d9cb;
+  background: #faf8f4;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.cleaning-inline-input:focus {
+  border-color: var(--accent-olive);
+  background: #ffffff;
+}
+
+.cleaning-inline-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: filter 0.14s ease, transform 0.1s ease;
+}
+
+.cleaning-inline-btn:hover {
+  filter: brightness(0.94);
+  transform: translateY(-1px);
+}
+
+.cleaning-inline-btn.btn-sage {
+  background: #5a8e60;
+}
+
+.cleaning-inline-btn.btn-pink {
+  background: #cc6484;
+}
+
+.cleaning-inline-btn.btn-butter {
+  background: #c58932;
+}
+
+.cleaning-inline-btn.btn-sky {
+  background: #4c89be;
+}
+
+/* 4. Cleaning Supplies */
+.cleaning-supplies-body {
+  background: linear-gradient(180deg, #f8fcf9 0%, #fffefb 100%);
+}
+
+.cleaning-supply-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a4a3f;
+  padding: 3px 4px;
+  border-radius: 8px;
+}
+
+.cleaning-supply-item:hover {
+  background: rgba(90, 142, 96, 0.08);
+}
+
+.cleaning-supply-bullet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cleaning-supply-bullet::before {
+  content: "•";
+  color: #5a8e60;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* 5. Room by Room Checklist (4 Columns) */
+.cleaning-rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cleaning-room-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 10px 12px;
+  border-radius: 15px;
+  background: #faf9f6;
+  border: 1px solid #ebe4d8;
+}
+
+.cleaning-room-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #332c26;
+}
+
+.room-kitchen .cleaning-room-ribbon {
+  background: #fbeac1;
+}
+
+.room-bathroom .cleaning-room-ribbon {
+  background: #f8dce0;
+}
+
+.room-bedroom .cleaning-room-ribbon {
+  background: #e8dff5;
+}
+
+.room-living .cleaning-room-ribbon {
+  background: #dcead9;
+}
+
+.cleaning-room-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+}
+
+.cleaning-room-item .cleaning-check-box {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+
+.cleaning-room-item .cleaning-task-label {
+  flex: 1;
+  font-size: 12px;
+}
+
+.cleaning-room-add-form {
+  margin-top: auto;
+  display: flex;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.cleaning-room-add-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid #e2d9cb;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.cleaning-room-add-input:focus {
+  border-color: #4d8dc2;
+}
+
+.cleaning-room-add-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: #4d8dc2;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* 6. My Cleaning Goals */
+.cleaning-goals-body {
+  justify-content: center;
+  gap: 16px;
+  background: linear-gradient(180deg, #faf7fe 0%, #fffefb 100%);
+}
+
+.cleaning-goal-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cleaning-goal-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.cleaning-goal-icon.goal-pink {
+  background: #fadce5;
+  color: #b94f70;
+}
+
+.cleaning-goal-icon.goal-butter {
+  background: #fbecc3;
+  color: #b77e25;
+}
+
+.cleaning-goal-icon.goal-lavender {
+  background: #e8dcf8;
+  color: #6e4ca3;
+}
+
+.cleaning-goal-line {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.5;
+}
+
+.cleaning-goal-inline-num {
+  width: 50px;
+  margin: 0 4px;
+  padding: 2px 6px;
+  border: none;
+  border-bottom: 1.8px solid #b49fc9;
+  background: transparent;
+  text-align: center;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #674799;
+  outline: none;
+}
+
+.cleaning-goal-motto-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  border-bottom: 1.5px dashed #cbb9de;
+  background: transparent;
+  padding: 4px 2px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  outline: none;
+}
+
+/* 7. Bottom Notes Card & Quote */
+.cleaning-card-notes {
+  background: #fdf4f7;
+  border-color: #f0d5de;
+  padding: 16px 20px 18px;
+  gap: 10px;
+}
+
+.cleaning-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cleaning-notes-saved {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #a66c7e;
+}
+
+.cleaning-notes-textarea {
+  width: 100%;
+  min-height: 92px;
+  border: none;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to bottom,
+      transparent 0px,
+      transparent 29px,
+      rgba(196, 134, 156, 0.28) 29px,
+      rgba(196, 134, 156, 0.28) 30px);
+  background-attachment: local;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 30px;
+  resize: vertical;
+  outline: none;
+}
+
+.cleaning-footer-quote {
+  text-align: center;
+  padding: 4px 0 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #7c6d63;
+  letter-spacing: 0.02em;
+}
+
+.cleaning-empty-inline {
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: rgba(245, 241, 232, 0.6);
+  border: 1px dashed #dcd2c1;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+/* Responsive Breakpoints for Cleaning Page */
+@media (max-width: 1180px) {
+
+  .cleaning-row-top,
+  .cleaning-row-mid,
+  .cleaning-row-bottom {
+    grid-template-columns: 1fr;
+  }
+
+  .cleaning-rooms-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+
+  .cleaning-weekly-split {
+    grid-template-columns: 1fr;
+  }
+
+  .cleaning-week-of-panel {
+    border-left: none;
+    border-top: 1.5px solid #f0dde3;
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: left;
+    padding: 12px 16px;
+  }
+
+  .week-of-vase {
+    display: none;
+  }
+
+  .cleaning-monthly-grid,
+  .cleaning-rooms-grid {
+    grid-template-columns: 1fr;
   }
 }

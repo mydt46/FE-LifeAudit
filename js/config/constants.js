@@ -24,6 +24,8 @@ export const API_ENDPOINTS = Object.freeze({
   CHALLENGES: "/challenges",
   CHALLENGE_ITEM: "/challenge_item",
   SLEEP: "/sleep",
+  TASK_CLEANING: "/task_cleaning",
+  TASK_CLEANING_COMPLETIONS: "/task_cleaning_completions",
   SCHEDULES: "/schedules",
   TODOS: "/todos",
 });
@@ -41,6 +43,8 @@ export const DB_TABLES = Object.freeze({
   CHALLENGES: "challenges",
   CHALLENGE_ITEM: "challenge_item",
   SLEEP: "sleep",
+  TASK_CLEANING: "task_cleaning",
+  TASK_CLEANING_COMPLETIONS: "task_cleaning_completions",
   SCHEDULES: "schedules",
   TODOS: "todos",
 });
@@ -54,6 +58,7 @@ export const STORAGE_KEYS = Object.freeze({
   TRACKING: "life_audit_task_tracking_v1",
   COUNTDOWN: "life_audit_tracking_2027_v1",
   PERSONAL_NOTES: "life_audit_personal_notes_v1",
+  CLEANING_EXTRAS: "life_audit_cleaning_extras_v1",
   AUTH_TOKEN: "life_audit_auth_token",
 });
 
@@ -66,6 +71,7 @@ export const PAGE_NAMES = Object.freeze({
   NOTES: "notes",
   CHALLENGE: "challenge",
   SLEEP: "sleep",
+  CLEANING: "cleaning",
   SCENARIO: "scenario",
   ACCOUNT: "account",
 });
@@ -156,6 +162,22 @@ export const CHALLENGE_CATEGORIES = Object.freeze([
   Object.freeze({ value: "Công việc", cls: "chal-cat-work" }),
   Object.freeze({ value: "Tài chính", cls: "chal-cat-finance" }),
   Object.freeze({ value: "Khác", cls: "chal-cat-other" }),
+]);
+
+export const CLEANING_ROOMS = Object.freeze([
+  Object.freeze({ id: "kitchen", label: "KITCHEN", viLabel: "Nhà bếp", cls: "room-kitchen" }),
+  Object.freeze({ id: "bathroom", label: "BATHROOM", viLabel: "Phòng tắm", cls: "room-bathroom" }),
+  Object.freeze({ id: "bedroom", label: "BEDROOM", viLabel: "Phòng ngủ", cls: "room-bedroom" }),
+  Object.freeze({ id: "living_room", label: "LIVING ROOM", viLabel: "Phòng khách", cls: "room-living" }),
+]);
+
+export const DEFAULT_CLEANING_SUPPLIES = Object.freeze([
+  "Nước lau sàn nhà",
+  "Khăn lau",
+  "Cây lau nhà & xô",
+  "Chuổi/đồ hốt rác",
+  "Túi/thùng đựng rác",
+  "Bọt biển & bàn chải",
 ]);
 
 export const TRACKING_TASK_COLORS = Object.freeze([

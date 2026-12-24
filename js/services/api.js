@@ -1011,3 +1011,92 @@ export async function replaceSleepRecordsForDate(monthlyId, sleepDate, intervals
   );
   return Array.isArray(data) ? data : [];
 }
+
+// ---------------------------------------------------------
+// Cleaning Checklist & Completions APIs
+// ---------------------------------------------------------
+export async function fetchCleaningTasks(userId) {
+  if (userId == null) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.TASK_CLEANING)
+      .select("cleaning_id, user_id, title, frequency, room, is_done, created_at")
+      .eq("user_id", userId)
+      .order("cleaning_id", { ascending: true }),
+    "fetchCleaningTasks"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function createCleaningTask(payload) {
+  const db = getSupabaseDb();
+  return runQuery(
+    db
+      .from(DB_TABLES.TASK_CLEANING)
+      .insert(payload)
+      .select("cleaning_id, user_id, title, frequency, room, is_done, created_at")
+      .single(),
+    "createCleaningTask"
+  );
+}
+
+export async function deleteCleaningTask(cleaningId, userId) {
+  if (cleaningId == null || userId == null) return;
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.TASK_CLEANING)
+      .delete()
+      .eq("cleaning_id", cleaningId)
+      .eq("user_id", userId),
+    "deleteCleaningTask"
+  );
+}
+
+export async function fetchCleaningCompletions(cleaningIds, startDateKey, endDateKey) {
+  if (!Array.isArray(cleaningIds) || cleaningIds.length === 0) return [];
+  const db = getSupabaseDb();
+  const data = await runQuery(
+    db
+      .from(DB_TABLES.TASK_CLEANING_COMPLETIONS)
+      .select("id, cleaning_id, period_type, period_start, completed_at")
+      .in("cleaning_id", cleaningIds)
+      .gte("period_start", startDateKey)
+      .lte("period_start", endDateKey),
+    "fetchCleaningCompletions"
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function addCleaningCompletion(cleaningId, periodType, periodStart) {
+  const db = getSupabaseDb();
+  return runQuery(
+    db
+      .from(DB_TABLES.TASK_CLEANING_COMPLETIONS)
+      .upsert(
+        {
+          cleaning_id: cleaningId,
+          period_type: periodType,
+          period_start: periodStart,
+        },
+        { onConflict: "cleaning_id,period_type,period_start" }
+      )
+      .select("id, cleaning_id, period_type, period_start")
+      .single(),
+    "addCleaningCompletion"
+  );
+}
+
+export async function removeCleaningCompletion(cleaningId, periodType, periodStart) {
+  const db = getSupabaseDb();
+  await runQuery(
+    db
+      .from(DB_TABLES.TASK_CLEANING_COMPLETIONS)
+      .delete()
+      .eq("cleaning_id", cleaningId)
+      .eq("period_type", periodType)
+      .eq("period_start", periodStart),
+    "removeCleaningCompletion"
+  );
+}
